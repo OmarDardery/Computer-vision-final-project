@@ -44,6 +44,21 @@ table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3rem .7rem;t
 <tr><td>PSNR / SSIM <a href="#r5">[5]</a>, detected corners (successes)</td><td>25.4 dB / 0.61</td></tr>
 <tr><td>PSNR / SSIM, ground-truth corners (upper bound)</td><td>27.1 dB / 0.73</td></tr>
 </table>
+<p><b>Interpolation</b> (warp with true corners, 50 images). The warp maps each output pixel back through H⁻¹ to a non-integer input location, whose colour must be interpolated:</p>
+<table>
+<tr><th>Method</th><th>PSNR</th><th>SSIM</th><th>ms/warp</th></tr>
+<tr><td>Nearest</td><td>26.03</td><td>0.708</td><td>1.0</td></tr>
+<tr><td>Bilinear (chosen)</td><td>27.13</td><td>0.733</td><td>2.1</td></tr>
+<tr><td>Bicubic</td><td>26.91</td><td>0.740</td><td>5.0</td></tr>
+<tr><td>Lanczos4</td><td>26.83</td><td>0.737</td><td>17.9</td></tr>
+</table>
+<p><b>Transformation</b> (true corners, bilinear). Affine (6 DOF, 3 points) keeps parallel lines parallel and can't remove perspective:</p>
+<table>
+<tr><th>Transform</th><th>PSNR</th><th>SSIM</th></tr>
+<tr><td>Affine (TL, TR, BL)</td><td>14.73</td><td>0.315</td></tr>
+<tr><td>Homography (4 corners)</td><td>27.13</td><td>0.733</td></tr>
+</table>
+<p>Affine misplaces the 4th corner by 287 px on average (max 698 px).</p>
 <p><b>Limitations:</b> it fails when the print's border colour is close to the desk colour, on torn or rounded corners, and it hasn't been tested on real lighting or shadows.</p>
 
 <h2>2. Masking</h2><p class="tbd">To be written.</p>
