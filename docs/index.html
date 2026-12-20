@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Old Photo Restoration: Computer Vision Final Project</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:2rem 1.2rem;color:#222}
+h1{font-size:1.8rem;margin-bottom:.2rem}h2{margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.3rem}
+code{background:#f3f3f3;padding:.1rem .3rem;border-radius:3px}
+.pipe{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.pipe span{background:#eef3fb;border:1px solid #c9d8ef;padding:.3rem .7rem;border-radius:4px}
+table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3rem .7rem;text-align:left}
+.tbd{color:#888;font-style:italic}nav a{margin-right:1rem}
+</style>
+</head>
+<body>
+<h1>Old Photo Restoration</h1>
+<p>Computer Vision final project: a pipeline that takes a phone picture of an old, damaged print and returns a flat, repaired, colorized image.</p>
+<nav><a href="#pipeline">Pipeline</a><a href="#data">Data</a><a href="#pre">Preprocessing</a><a href="#refs">References</a></nav>
+
+<h2 id="pipeline">Pipeline</h2>
+<div class="pipe"><span>1. Preprocessing</span>→<span>2. Masking</span>→<span>3. Restoration</span>→<span>4. Colorization</span></div>
+
+<h2 id="data">Datasets</h2>
+<ul>
+<li><a href="https://huggingface.co/datasets/joshuachin/openphoto-restore-dataset">OpenPhoto Restore</a> (Hugging Face): 4,500 train / 500 test damaged–pristine pairs.</li>
+<li><a href="https://www.kaggle.com/datasets/dwctien/openphoto-restore-filtered-inpainting-subset">OpenPhoto Restore, filtered inpainting subset</a> (Kaggle): damaged / mask / pristine triplets.</li>
+</ul>
+
+<h2 id="pre">1. Preprocessing: perspective flattening</h2>
+<p>Goal: like a document scanner, find the print's four corners and warp it to a front-on rectangle. Notebook: <code>preprocessing.ipynb</code>.</p>
+<ol>
+<li><b>Synthetic scenes.</b> Each dataset image is warped onto a random quadrilateral over a noisy, random-colour desk, with the ground-truth corners recorded.</li>
+<li><b>Silhouette mask.</b> The desk colour is estimated from the canvas border (median). Pixels whose largest per-channel difference from it exceeds a threshold are labelled photo. Morphological close/open is applied and the largest contour kept <a href="#r3">[3]</a>.</li>
+<li><b>Harris corners</b> <a href="#r1">[1]</a> on the blurred silhouette, restricted to a band around the outline, with 21×21 non-max suppression and the top 16 kept. Running Harris on the raw image fails: its response scales with contrast, so texture inside the photo outranks the real corners.</li>
+<li><b>Best 4.</b> Every 4-combination of candidates is tried. A set must form a convex quad, ordered TL/TR/BR/BL by the x+y and y−x rule <a href="#r7">[7]</a>. Score = normalized area × edge support (the worst side's fraction of samples on the boundary edges <a href="#r2">[2]</a>). The winner is refined with <code>cornerSubPix</code>.</li>
+<li><b>Homography</b> <a href="#r4">[4]</a>: a 3×3 matrix up to scale has 8 degrees of freedom, and 4 point pairs give 8 equations. Affine (6 DOF) keeps parallel lines parallel, so it can't remove perspective. Output size comes from the corner side lengths, preserving the aspect ratio.</li>
+</ol>
+<p><b>Results (50 train images, seed 0):</b></p>
+<table>
+<tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Success rate (worst corner &lt; 10 px)</td><td>86%</td></tr>
+<tr><td>Median worst-corner error</td><td>3.6 px</td></tr>
+<tr><td>PSNR / SSIM <a href="#r5">[5]</a>, detected corners (successes)</td><td>25.4 dB / 0.61</td></tr>
+<tr><td>PSNR / SSIM, ground-truth corners (upper bound)</td><td>27.1 dB / 0.73</td></tr>
+</table>
+<p><b>Interpolation</b> (warp with true corners, 50 images). The warp maps each output pixel back through H⁻¹ to a non-integer input location, whose colour must be interpolated:</p>
+<table>
+<tr><th>Method</th><th>PSNR</th><th>SSIM</th><th>ms/warp</th></tr>
+<tr><td>Nearest</td><td>26.03</td><td>0.708</td><td>1.0</td></tr>
+<tr><td>Bilinear (chosen)</td><td>27.13</td><td>0.733</td><td>2.1</td></tr>
+<tr><td>Bicubic</td><td>26.91</td><td>0.740</td><td>5.0</td></tr>
+<tr><td>Lanczos4</td><td>26.83</td><td>0.737</td><td>17.9</td></tr>
+</table>
+<p><b>Transformation</b> (true corners, bilinear). Affine (6 DOF, 3 points) keeps parallel lines parallel and can't remove perspective:</p>
+<table>
+<tr><th>Transform</th><th>PSNR</th><th>SSIM</th></tr>
+<tr><td>Affine (TL, TR, BL)</td><td>14.73</td><td>0.315</td></tr>
+<tr><td>Homography (4 corners)</td><td>27.13</td><td>0.733</td></tr>
+</table>
+<p>Affine misplaces the 4th corner by 287 px on average (max 698 px).</p>
+<p><b>Real photos</b> (<a href="#r8">MIDV-500</a> [8], 60 phone photos of an ID card on wood, keyboards, cluttered desks and hands). The colour-difference mask fails on textured backgrounds, so only Step 1 is swapped for GrabCut <a href="#r9">[9]</a>; Harris, best-4 and the homography are unchanged.</p>
+<table>
+<tr><th>Step 1 mask</th><th>Mean IoU</th><th>IoU &gt; 0.9</th></tr>
+<tr><td>Colour difference vs. border</td><td>0.20</td><td>0%</td></tr>
+<tr><td>GrabCut</td><td>0.56</td><td>40%</td></tr>
+</table>
+<p>Plain surfaces work well (IoU 0.94–0.97). Cluttered desks fail because GrabCut picks up other objects.</p>
+<p><b>Limitations:</b> it fails when the print's border colour is close to the desk colour, on torn or rounded corners, and it hasn't been tested on real lighting or shadows.</p>
+
+<h2>2. Masking</h2><p class="tbd">To be written.</p>
+<h2>3. Restoration</h2><p class="tbd">To be written.</p>
+<h2>4. Colorization</h2><p class="tbd">To be written.</p>
+
+<h2 id="refs">References</h2>
+<ol>
+<li id="r1">C. Harris, M. Stephens. "A Combined Corner and Edge Detector." <i>Alvey Vision Conference</i>, 1988.</li>
+<li id="r2">J. Canny. "A Computational Approach to Edge Detection." <i>IEEE TPAMI</i> 8(6), 1986.</li>
+<li id="r3">S. Suzuki, K. Abe. "Topological Structural Analysis of Digitized Binary Images by Border Following." <i>CVGIP</i> 30(1), 1985.</li>
+<li id="r4">R. Hartley, A. Zisserman. <i>Multiple View Geometry in Computer Vision</i>, 2nd ed., Cambridge Univ. Press, 2004 (ch. 2 and 4: homographies, DLT).</li>
+<li id="r5">Z. Wang, A. Bovik, H. Sheikh, E. Simoncelli. "Image Quality Assessment: From Error Visibility to Structural Similarity." <i>IEEE TIP</i> 13(4), 2004.</li>
+<li id="r6">OpenCV documentation: <a href="https://docs.opencv.org/4.x/dc/d0d/tutorial_py_features_harris.html">Harris corner detection</a>, <a href="https://docs.opencv.org/4.x/da/d6e/tutorial_py_geometric_transformations.html">geometric transformations</a>.</li>
+<li id="r7">A. Rosebrock. "4 Point OpenCV getPerspective Transform Example." PyImageSearch, 2014 (doc-scanner corner ordering).</li>
+<li id="r8">V. Arlazarov et al. "MIDV-500: A Dataset for Identity Document Analysis and Recognition on Mobile Devices in Video Stream." <i>Computer Optics</i> 43(5), 2019. HF mirror: <a href="https://huggingface.co/datasets/Noaman/midv500">Noaman/midv500</a>.</li>
+<li id="r9">C. Rother, V. Kolmogorov, A. Blake. "GrabCut: Interactive Foreground Extraction using Iterated Graph Cuts." <i>ACM SIGGRAPH</i>, 2004.</li>
+</ol>
+</body>
+</html>
