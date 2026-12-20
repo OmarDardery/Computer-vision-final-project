@@ -59,6 +59,13 @@ table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3rem .7rem;t
 <tr><td>Homography (4 corners)</td><td>27.13</td><td>0.733</td></tr>
 </table>
 <p>Affine misplaces the 4th corner by 287 px on average (max 698 px).</p>
+<p><b>Real photos</b> (<a href="#r8">MIDV-500</a> [8], 60 phone photos of an ID card on wood, keyboards, cluttered desks and hands). The colour-difference mask fails on textured backgrounds, so only Step 1 is swapped for GrabCut <a href="#r9">[9]</a>; Harris, best-4 and the homography are unchanged.</p>
+<table>
+<tr><th>Step 1 mask</th><th>Mean IoU</th><th>IoU &gt; 0.9</th></tr>
+<tr><td>Colour difference vs. border</td><td>0.20</td><td>0%</td></tr>
+<tr><td>GrabCut</td><td>0.56</td><td>40%</td></tr>
+</table>
+<p>Plain surfaces work well (IoU 0.94–0.97). Cluttered desks fail because GrabCut picks up other objects.</p>
 <p><b>Limitations:</b> it fails when the print's border colour is close to the desk colour, on torn or rounded corners, and it hasn't been tested on real lighting or shadows.</p>
 
 <h2>2. Masking</h2><p class="tbd">To be written.</p>
@@ -74,6 +81,8 @@ table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3rem .7rem;t
 <li id="r5">Z. Wang, A. Bovik, H. Sheikh, E. Simoncelli. "Image Quality Assessment: From Error Visibility to Structural Similarity." <i>IEEE TIP</i> 13(4), 2004.</li>
 <li id="r6">OpenCV documentation: <a href="https://docs.opencv.org/4.x/dc/d0d/tutorial_py_features_harris.html">Harris corner detection</a>, <a href="https://docs.opencv.org/4.x/da/d6e/tutorial_py_geometric_transformations.html">geometric transformations</a>.</li>
 <li id="r7">A. Rosebrock. "4 Point OpenCV getPerspective Transform Example." PyImageSearch, 2014 (doc-scanner corner ordering).</li>
+<li id="r8">V. Arlazarov et al. "MIDV-500: A Dataset for Identity Document Analysis and Recognition on Mobile Devices in Video Stream." <i>Computer Optics</i> 43(5), 2019. HF mirror: <a href="https://huggingface.co/datasets/Noaman/midv500">Noaman/midv500</a>.</li>
+<li id="r9">C. Rother, V. Kolmogorov, A. Blake. "GrabCut: Interactive Foreground Extraction using Iterated Graph Cuts." <i>ACM SIGGRAPH</i>, 2004.</li>
 </ol>
 </body>
 </html>
