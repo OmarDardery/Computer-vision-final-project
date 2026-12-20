@@ -1,0 +1,9 @@
+opencv-python
+numpy
+pillow
+datasets
+kagglehub
+torch
+torchvision
+scikit-image
+lpips
