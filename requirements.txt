@@ -7,3 +7,5 @@ torch
 torchvision
 scikit-image
 lpips
+matplotlib
+simple-lama-inpainting==0.1.0
