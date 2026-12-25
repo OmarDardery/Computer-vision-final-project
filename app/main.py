@@ -1,9 +1,11 @@
 """The web page. Run it from this folder with: uvicorn main:app"""
 import base64
+import inspect
 import io
 import json
 import os
 import threading
+import time
 
 import cv2
 import numpy as np
@@ -57,11 +59,32 @@ def read_corners(text):
     return corners
 
 
-def message(name, img):
+def size_of(model):
+    return f"{sum(p.numel() for p in model.parameters()) / 1e6:.1f}M parameters"
+
+
+# What the page shows next to each picture: what ran, and its real source code
+STAGES = {
+    "flattened": ("OpenCV homography, no model", [pipeline.flatten_photo, pipeline.flatten]),
+    "mask": (f"Attention U-Net, {size_of(pipeline.mask_model)}", [pipeline.find_scratches]),
+    "restored": (f"Big LaMa, {size_of(pipeline.lama)}", [pipeline.restore]),
+    "colorized": (f"Fine-tuned ECCV16, {size_of(pipeline.color_model)}", [pipeline.colorize]),
+    "sharpened": (f"SimpleSRCNN, {size_of(pipeline.sharp_model)}", [pipeline.sharpen]),
+}
+
+
+def message(name, img, seconds):
     if img.ndim == 3:
         img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
     _, png = cv2.imencode(".png", img)
-    return json.dumps({"stage": name, "image": base64.b64encode(png).decode()}) + "\n"
+    ran, functions = STAGES[name]
+    return json.dumps({
+        "stage": name,
+        "image": base64.b64encode(png).decode(),
+        "ran": ran,
+        "seconds": round(seconds, 1),
+        "code": "\n\n".join(inspect.getsource(f).strip() for f in functions),
+    }) + "\n"
 
 
 @app.get("/")
@@ -88,20 +111,22 @@ def restore(photo: UploadFile = File(), corners: str = Form(), sharpen: bool = F
 
     def run(stage, *args):
         with one_at_a_time:
-            return stage(*args)
+            start = time.time()
+            return stage(*args), time.time() - start
 
     def stages():  # each stage is sent to the page as soon as it's done
         try:
-            flat = run(pipeline.flatten_photo, img, points)
-            yield message("flattened", flat)
-            mask = run(pipeline.find_scratches, flat)
-            yield message("mask", mask)
-            result = run(pipeline.restore, flat, mask)
-            yield message("restored", result)
-            result = run(pipeline.colorize, result)
-            yield message("colorized", result)
+            flat, seconds = run(pipeline.flatten_photo, img, points)
+            yield message("flattened", flat, seconds)
+            mask, seconds = run(pipeline.find_scratches, flat)
+            yield message("mask", mask, seconds)
+            result, seconds = run(pipeline.restore, flat, mask)
+            yield message("restored", result, seconds)
+            result, seconds = run(pipeline.colorize, result)
+            yield message("colorized", result, seconds)
             if sharpen:
-                yield message("sharpened", run(pipeline.sharpen, result))
+                result, seconds = run(pipeline.sharpen, result)
+                yield message("sharpened", result, seconds)
             yield json.dumps({"done": True}) + "\n"
         except Exception as error:
             print("stage failed:", repr(error), flush=True)

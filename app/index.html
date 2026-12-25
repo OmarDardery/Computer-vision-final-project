@@ -4,39 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Old Photo Restoration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap">
 <style>
-  :root { --ink: #23201b; --soft: #6d665b; --paper: #faf8f4; --line: #ddd6c9; --accent: #a3461f; }
+  :root { color-scheme: light dark; --page: #f7f2e8; --surface: #fffcf6; --ink: #112940; --muted: #4b5a69; --line: #ded3be; --accent: #285dcb; --button: #112940; --on-button: #fffcf6; --panel: #112940; --on-panel: #f4eee1; --error: #ce2029; }
+  @media (prefers-color-scheme: dark) { :root { --page: #0b1724; --surface: #112940; --ink: #f4eee1; --muted: #d3c8b2; --line: #263f57; --accent: #8eb8ff; --button: #8eb8ff; --on-button: #0b1724; --panel: #1b3350; --error: #ff6b6b; } }
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 960px; padding: 24px 16px 64px; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-  h1 { font: 600 30px/1.2 Georgia, serif; margin: 0 0 4px; }
-  h2 { font: 600 20px/1.3 Georgia, serif; margin: 0 0 8px; }
-  p { margin: 0 0 16px; color: var(--soft); }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { width: min(1160px, 100% - 40px); margin: 0 auto; padding: 56px 0 96px; }
+  h1, h2 { font-family: Newsreader, Georgia, serif; font-weight: 500; line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+  h1 { font-size: clamp(38px, 6vw, 62px); } h1 em { color: var(--accent); }
+  h2 { font-size: 32px; }
+  p { margin: 12px 0 20px; color: var(--muted); max-width: 60ch; }
+  .mono { font: 500 12px/1.6 "Geist Mono", ui-monospace, monospace; color: var(--accent); }
+  .eyebrow { margin: 0 0 14px; letter-spacing: .08em; text-transform: uppercase; }
   [hidden] { display: none !important; }
-  section { margin-top: 28px; }
-  button, .button { display: inline-block; min-height: 44px; padding: 10px 18px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; text-decoration: none; }
-  .second { background: transparent; color: var(--accent); }
+  section { margin-top: 36px; }
+  button, .button { display: inline-flex; align-items: center; min-height: 46px; padding: 10px 22px; border: 1px solid var(--button); border-radius: 999px; background: var(--button); color: var(--on-button); font: 500 15px/1.4 Geist, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+  .second { background: transparent; border-color: var(--line); color: var(--ink); }
   button:disabled { opacity: .5; cursor: default; }
-  :focus-visible, input:focus-visible + .button { outline: 3px solid #e3a587; outline-offset: 2px; }
+  :focus-visible, input:focus-visible + .button { outline: 3px solid var(--accent); outline-offset: 3px; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .file { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  video, #photo { display: block; width: 100%; border-radius: 6px; background: #000; }
-  video { max-height: 70vh; margin-bottom: 12px; }
-  #editor { position: relative; margin: 0 auto 16px; touch-action: pan-y; }
+  input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; vertical-align: -3px; }
+  video, #photo { display: block; width: 100%; border-radius: 12px; background: #0b1724; }
+  video { max-height: 70vh; margin-bottom: 16px; }
+  #editor { position: relative; margin: 0 auto 20px; touch-action: pan-y; }
   #editor svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  #shape { fill: rgba(163, 70, 31, .15); stroke: #ff7a42; stroke-width: 2; vector-effect: non-scaling-stroke; }
-  .corner { position: absolute; width: 44px; height: 44px; min-height: 0; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, #ff7a42 0 7px, #fff 7px 10px, transparent 11px); touch-action: none; cursor: grab; }
-  #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
-  figure { margin: 0; }
-  figure img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; }
-  figcaption { margin-top: 6px; color: var(--soft); font-size: 14px; }
-  figcaption b { display: block; color: var(--ink); font-size: 16px; }
-  #status { min-height: 24px; margin-top: 16px; color: var(--ink); }
-  #status.error { color: #a01818; }
+  #shape { fill: rgba(40, 93, 203, .18); stroke: #8eb8ff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .corner { position: absolute; width: 44px; height: 44px; min-height: 0; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, #285dcb 0 7px, #fffcf6 7px 10px, transparent 11px); touch-action: none; cursor: grab; }
+  .stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; margin: 0; padding: 40px 0; border-top: 1px solid var(--line); }
+  .stage img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
+  .stage p { margin: 8px 0 4px; }
+  pre { margin: 18px 0 0; padding: 20px; overflow-x: auto; border-radius: 12px; background: var(--panel); color: var(--on-panel); font: 13px/1.65 "Geist Mono", ui-monospace, monospace; tab-size: 4; }
+  @media (max-width: 760px) { main { padding-top: 36px; } .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } pre { padding: 16px; font-size: 12px; } }
+  #status { min-height: 26px; margin-top: 20px; }
+  #status.error { color: var(--error); }
 </style>
 </head>
 <body>
-<h1>Old Photo Restoration</h1>
-<p>Photograph an old print and see what each stage does to it. Photos are not saved.</p>
+<main>
+<div class="mono eyebrow">Computer Vision final project</div>
+<h1>Old Photo <em>Restoration.</em></h1>
+<p>Photograph an old print. Each stage shows its result next to the code that made it. Photos are not saved.</p>
 
 <section id="choose">
   <video id="video" autoplay playsinline muted hidden></video>
@@ -60,17 +71,18 @@
 
 <div id="status" role="status"></div>
 <section id="results"></section>
-<div class="row" style="margin-top:20px"><a id="save" class="button" download="restored.png" hidden>Download result</a></div>
+<div class="row"><a id="save" class="button" download="restored.png" hidden>Download result</a></div>
 
+</main>
 <script>
 const $ = id => document.getElementById(id);
 const canvas = $("photo"), names = ["Top left", "Top right", "Bottom right", "Bottom left"];
 const stages = {
-  flattened: ["1. Flattened", "Perspective removed using the four corners"],
-  mask: ["2. Damage mask", "White is what the model thinks is damaged"],
-  restored: ["3. Restored", "Damaged parts filled in"],
-  colorized: ["4. Colorized", "Colours predicted from the lightness"],
-  sharpened: ["5. Sharpened", "Edges made crisper"],
+  flattened: ["1", "Flattened", "The four corners are warped to a front-on photo."],
+  mask: ["2", "Damage mask", "White is what the model thinks is damaged."],
+  restored: ["3", "Restored", "The white parts are filled in."],
+  colorized: ["4", "Colorized", "Colours are predicted from the lightness."],
+  sharpened: ["5", "Sharpened", "Edges are made crisper."],
 };
 let corners = [], blob = null, stream = null, job = 0;
 
@@ -162,9 +174,13 @@ function show(line) {
   const reply = JSON.parse(line);
   if (reply.error) throw new Error(reply.error);
   if (reply.done) return true;
-  const [title, text] = stages[reply.stage], figure = document.createElement("figure"), img = new Image(), caption = document.createElement("figcaption"), b = document.createElement("b");
-  img.src = "data:image/png;base64," + reply.image; img.alt = title; b.textContent = title; caption.append(b, text);
-  figure.append(img, caption); $("results").append(figure);
+  const [number, title, text] = stages[reply.stage], img = new Image();
+  const make = (tag, content = "", style = "") => { const e = document.createElement(tag); e.textContent = content; e.className = style; return e; };
+  img.src = "data:image/png;base64," + reply.image; img.alt = title;
+  const code = make("pre", reply.code); code.tabIndex = 0; code.setAttribute("aria-label", "Code for " + title);
+  const side = make("div"), stage = make("article", "", "stage");
+  side.append(make("div", "0" + number + " /", "mono"), make("h2", title), make("p", text), make("div", `${reply.ran} · ${reply.seconds} s`, "mono"), code);
+  stage.append(img, side); $("results").append(stage);
   $("save").href = img.src;
   return false;
 }
