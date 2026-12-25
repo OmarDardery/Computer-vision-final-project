@@ -78,7 +78,7 @@
 const $ = id => document.getElementById(id);
 const canvas = $("photo"), names = ["Top left", "Top right", "Bottom right", "Bottom left"];
 const stages = {
-  flattened: ["1", "Flattened", "The four corners are warped to a front-on photo."],
+  flattened: ["1", "Flattened", "detect finds the four corners, then they are warped to a front-on photo."],
   mask: ["2", "Damage mask", "White is what the model thinks is damaged."],
   restored: ["3", "Restored", "The white parts are filled in."],
   colorized: ["4", "Colorized", "Colours are predicted from the lightness."],

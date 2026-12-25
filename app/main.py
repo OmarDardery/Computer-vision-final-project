@@ -65,7 +65,7 @@ def size_of(model):
 
 # What the page shows next to each picture: what ran, and its real source code
 STAGES = {
-    "flattened": ("OpenCV homography, no model", [pipeline.flatten_photo, pipeline.flatten]),
+    "flattened": ("OpenCV edges, corners and homography, no model", [pipeline.detect, pipeline.flatten_photo, pipeline.flatten]),
     "mask": (f"Attention U-Net, {size_of(pipeline.mask_model)}", [pipeline.find_scratches]),
     "restored": (f"Big LaMa, {size_of(pipeline.lama)}", [pipeline.restore]),
     "colorized": (f"Fine-tuned ECCV16, {size_of(pipeline.color_model)}", [pipeline.colorize]),

@@ -77,10 +77,14 @@ def flatten_photo(img, corners):
 
 @torch.no_grad()  # using the model, not training it
 def find_scratches(img):
-    """White where the photo is damaged. The model was trained on 512x512 photos."""
-    small = cv2.resize(img, (512, 512), interpolation=cv2.INTER_AREA)
-    damaged = torch.sigmoid(mask_model(to_tensor(small)))[0, 0].numpy()
-    damaged = cv2.resize(damaged, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+    """White where the photo is damaged. The model was trained on thin scratches,
+    so it also looks at a half-size copy, where a wide tear looks thin."""
+    h, w = img.shape[:2]
+    damaged = np.zeros((h, w), np.float32)
+    for side in (512, 256):
+        small = cv2.resize(img, (side, side), interpolation=cv2.INTER_AREA)
+        found = torch.sigmoid(mask_model(to_tensor(small)))[0, 0].numpy()
+        damaged = np.maximum(damaged, cv2.resize(found, (w, h), interpolation=cv2.INTER_LINEAR))
     return (damaged > 0.5).astype(np.uint8) * 255
 
 
