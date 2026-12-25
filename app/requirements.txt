@@ -1,0 +1,9 @@
+torch==2.16.0
+torchvision
+opencv-python-headless==5.1.0.*
+numpy
+scikit-image
+pillow
+fastapi
+uvicorn
+python-multipart

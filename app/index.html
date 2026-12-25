@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Old Photo Restoration</title>
+<style>
+  :root { --ink: #23201b; --soft: #6d665b; --paper: #faf8f4; --line: #ddd6c9; --accent: #a3461f; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 960px; padding: 24px 16px 64px; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font: 600 30px/1.2 Georgia, serif; margin: 0 0 4px; }
+  h2 { font: 600 20px/1.3 Georgia, serif; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: var(--soft); }
+  [hidden] { display: none !important; }
+  section { margin-top: 28px; }
+  button, .button { display: inline-block; min-height: 44px; padding: 10px 18px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; text-decoration: none; }
+  .second { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible, input:focus-visible + .button { outline: 3px solid #e3a587; outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  video, #photo { display: block; width: 100%; border-radius: 6px; background: #000; }
+  video { max-height: 70vh; margin-bottom: 12px; }
+  #editor { position: relative; margin: 0 auto 16px; touch-action: pan-y; }
+  #editor svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #shape { fill: rgba(163, 70, 31, .15); stroke: #ff7a42; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .corner { position: absolute; width: 44px; height: 44px; min-height: 0; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, #ff7a42 0 7px, #fff 7px 10px, transparent 11px); touch-action: none; cursor: grab; }
+  #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  figcaption { margin-top: 6px; color: var(--soft); font-size: 14px; }
+  figcaption b { display: block; color: var(--ink); font-size: 16px; }
+  #status { min-height: 24px; margin-top: 16px; color: var(--ink); }
+  #status.error { color: #a01818; }
+</style>
+</head>
+<body>
+<h1>Old Photo Restoration</h1>
+<p>Photograph an old print and see what each stage does to it. Photos are not saved.</p>
+
+<section id="choose">
+  <video id="video" autoplay playsinline muted hidden></video>
+  <div class="row">
+    <button id="camera">Use camera</button>
+    <button id="snap" hidden>Take photo</button>
+    <span><input class="file" id="file" type="file" accept="image/*"><label class="button second" for="file">Upload a photo</label></span>
+  </div>
+</section>
+
+<section id="adjust" hidden>
+  <h2>Check the corners</h2>
+  <p id="hint"></p>
+  <div id="editor"><canvas id="photo"></canvas><svg preserveAspectRatio="none"><polygon id="shape"/></svg></div>
+  <div class="row">
+    <button id="go">Restore photo</button>
+    <button id="whole" class="second">Use whole picture</button>
+    <label><input type="checkbox" id="sharpen"> Sharpen at the end (blurry photos only)</label>
+  </div>
+</section>
+
+<div id="status" role="status"></div>
+<section id="results"></section>
+<div class="row" style="margin-top:20px"><a id="save" class="button" download="restored.png" hidden>Download result</a></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("photo"), names = ["Top left", "Top right", "Bottom right", "Bottom left"];
+const stages = {
+  flattened: ["1. Flattened", "Perspective removed using the four corners"],
+  mask: ["2. Damage mask", "White is what the model thinks is damaged"],
+  restored: ["3. Restored", "Damaged parts filled in"],
+  colorized: ["4. Colorized", "Colours predicted from the lightness"],
+  sharpened: ["5. Sharpened", "Edges made crisper"],
+};
+let corners = [], blob = null, stream = null, job = 0;
+
+function say(text, error = false) { $("status").textContent = text; $("status").className = error ? "error" : ""; }
+async function problem(response) {
+  try { return (await response.json()).detail || "The server had a problem. Try again."; }
+  catch { return "The server is busy or offline. Try again in a minute."; }
+}
+
+// ---- getting a photo ----
+$("camera").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    $("video").srcObject = stream;
+    $("video").hidden = $("snap").hidden = false; $("camera").hidden = true; say("");
+  } catch { say("The camera isn't available. Allow it in your browser, or upload a photo.", true); }
+};
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null; $("video").hidden = $("snap").hidden = true; $("camera").hidden = false;
+}
+$("snap").onclick = () => {
+  if (!$("video").videoWidth) return;
+  usePhoto($("video"), $("video").videoWidth, $("video").videoHeight); stopCamera();
+};
+$("file").onchange = async () => {
+  const file = $("file").files[0]; $("file").value = "";
+  if (!file) return;
+  stopCamera();
+  try { const img = await createImageBitmap(file, { imageOrientation: "from-image" }); usePhoto(img, img.width, img.height); }
+  catch { say("That file isn't a photo this browser can open.", true); }
+};
+
+async function usePhoto(source, width, height) {
+  const mine = ++job, scale = Math.min(1, 2000 / Math.max(width, height)); // 2000 px is plenty, and uploads faster
+  canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  $("editor").style.maxWidth = `calc(70vh * ${canvas.width / canvas.height})`;
+  $("results").replaceChildren(); $("save").hidden = true; $("adjust").hidden = false; $("go").disabled = true;
+  inset(.1); $("hint").textContent = ""; say("Looking for the corners…");
+  blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .95));
+  let found = null;
+  try {
+    const form = new FormData(); form.append("photo", blob, "photo.jpg");
+    const response = await fetch("corners", { method: "POST", body: form });
+    if (mine !== job) return;
+    if (!response.ok) say(await problem(response), true);
+    else { found = (await response.json()).corners; say(""); }
+  } catch { if (mine === job) say("Couldn't reach the server. Try again.", true); }
+  if (mine !== job) return;
+  if (found) { corners = found; draw(); }
+  $("hint").textContent = found ? "Drag any corner that isn't on the edge of the print." : "We couldn't find the print. Drag the four corners onto it.";
+  $("go").disabled = false;
+}
+
+// ---- the four corners ----
+function inset(part) {
+  const x = canvas.width * part, y = canvas.height * part, w = canvas.width - 1, h = canvas.height - 1;
+  corners = [[x, y], [w - x, y], [w - x, h - y], [x, h - y]]; draw();
+}
+$("whole").onclick = () => inset(0);
+function draw() {
+  $("editor").querySelector("svg").setAttribute("viewBox", `0 0 ${canvas.width} ${canvas.height}`);
+  $("shape").setAttribute("points", corners.map(p => p.join()).join(" "));
+  document.querySelectorAll(".corner").forEach((dot, i) => {
+    dot.style.left = corners[i][0] / canvas.width * 100 + "%"; dot.style.top = corners[i][1] / canvas.height * 100 + "%";
+  });
+}
+function move(i, x, y) {
+  corners[i] = [Math.max(0, Math.min(canvas.width - 1, x)), Math.max(0, Math.min(canvas.height - 1, y))]; draw();
+}
+names.forEach((name, i) => {
+  const dot = document.createElement("button"); dot.className = "corner"; dot.setAttribute("aria-label", name + " corner, move with the arrow keys");
+  dot.onpointerdown = event => dot.setPointerCapture(event.pointerId);
+  dot.onpointermove = event => {
+    if (!dot.hasPointerCapture(event.pointerId)) return;
+    const box = canvas.getBoundingClientRect();
+    move(i, (event.clientX - box.left) / box.width * canvas.width, (event.clientY - box.top) / box.height * canvas.height);
+  };
+  dot.onkeydown = event => {
+    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
+    if (step) { event.preventDefault(); move(i, corners[i][0] + step[0], corners[i][1] + step[1]); }
+  };
+  $("editor").append(dot);
+});
+
+// ---- running the stages ----
+function show(line) {
+  const reply = JSON.parse(line);
+  if (reply.error) throw new Error(reply.error);
+  if (reply.done) return true;
+  const [title, text] = stages[reply.stage], figure = document.createElement("figure"), img = new Image(), caption = document.createElement("figcaption"), b = document.createElement("b");
+  img.src = "data:image/png;base64," + reply.image; img.alt = title; b.textContent = title; caption.append(b, text);
+  figure.append(img, caption); $("results").append(figure);
+  $("save").href = img.src;
+  return false;
+}
+$("go").onclick = async () => {
+  const mine = ++job;
+  $("go").disabled = true; $("results").replaceChildren(); $("save").hidden = true; say("Working… each stage appears when it's done.");
+  try {
+    const form = new FormData();
+    form.append("photo", blob, "photo.jpg"); form.append("corners", JSON.stringify(corners)); form.append("sharpen", $("sharpen").checked);
+    const response = await fetch("restore", { method: "POST", body: form });
+    if (!response.ok) throw new Error(await problem(response));
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = "", finished = false;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (mine !== job) { reader.cancel(); return; }
+      if (done) break;
+      text += value; const lines = text.split("\n"); text = lines.pop();
+      for (const line of lines) finished = show(line) || finished;
+    }
+    if (!finished) throw new Error("The connection dropped before the last stage. Try again.");
+    say("Done."); $("save").hidden = false;
+  } catch (error) {
+    if (mine === job) say(error instanceof TypeError ? "Couldn't reach the server. Try again." : error.message, true);
+  }
+  if (mine === job) $("go").disabled = false;
+};
+</script>
+</body>
+</html>

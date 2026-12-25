@@ -1,0 +1,17 @@
+# docker compose up --build, then open http://localhost:8200
+services:
+  cv-demo:
+    build: .
+    image: cv-demo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8200:8000"
+    # visitors only send photos, so the container gets as little as possible
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3g
+    cpus: 3
+    pids_limit: 200
