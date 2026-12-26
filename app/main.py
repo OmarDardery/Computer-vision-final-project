@@ -120,31 +120,53 @@ def corners(photo: UploadFile = File()):
     return {"corners": None if found is None else found.tolist()}
 
 
-@app.post("/restore")
-def restore(photo: UploadFile = File(), corners: str = Form(), sharpen: bool = Form(False)):
-    img, points = read_photo(photo), read_corners(corners)
+def run(stage, *args):
+    with one_at_a_time:
+        start = time.time()
+        return stage(*args), time.time() - start, show_call(stage, args)
 
-    def run(stage, *args):
-        with one_at_a_time:
-            start = time.time()
-            return stage(*args), time.time() - start, show_call(stage, args)
 
-    def stages():  # each stage is sent to the page as soon as it's done
+def first_stages(img, points, sharpen):
+    flat, *info = run(pipeline.flatten_photo, img, points)
+    yield message("flattened", flat, *info)
+    mask, *info = run(pipeline.find_scratches, flat)
+    yield message("mask", mask, *info)
+    yield from last_stages(flat, mask, sharpen)
+
+
+def last_stages(flat, mask, sharpen):
+    result, *info = run(pipeline.restore, flat, mask)
+    yield message("restored", result, *info)
+    result, *info = run(pipeline.colorize, result)
+    yield message("colorized", result, *info)
+    if sharpen:
+        result, *info = run(pipeline.sharpen, result)
+        yield message("sharpened", result, *info)
+    yield json.dumps({"done": True}) + "\n"
+
+
+def send(stages):  # each stage is sent to the page as soon as it's done
+    def lines():
         try:
-            flat, *info = run(pipeline.flatten_photo, img, points)
-            yield message("flattened", flat, *info)
-            mask, *info = run(pipeline.find_scratches, flat)
-            yield message("mask", mask, *info)
-            result, *info = run(pipeline.restore, flat, mask)
-            yield message("restored", result, *info)
-            result, *info = run(pipeline.colorize, result)
-            yield message("colorized", result, *info)
-            if sharpen:
-                result, *info = run(pipeline.sharpen, result)
-                yield message("sharpened", result, *info)
-            yield json.dumps({"done": True}) + "\n"
+            yield from stages
         except Exception as error:
             print("stage failed:", repr(error), flush=True)
             yield json.dumps({"error": "Something went wrong on this photo. Try another one."}) + "\n"
 
-    return StreamingResponse(stages(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
+
+
+@app.post("/restore")
+def restore(photo: UploadFile = File(), corners: str = Form(), sharpen: bool = Form(False)):
+    return send(first_stages(read_photo(photo), read_corners(corners), sharpen))
+
+
+@app.post("/refill")
+def refill(photo: UploadFile = File(), mask: UploadFile = File(), dx: int = Form(), dy: int = Form(), sharpen: bool = Form(False)):
+    """Fill again after the mask was moved on the page. photo is the flattened one."""
+    flat, white = read_photo(photo), read_photo(mask)[:, :, 0]
+    h, w = flat.shape[:2]
+    if white.shape != (h, w) or max(h, w) > pipeline.MAX_SIDE or abs(dx) > w or abs(dy) > h:
+        raise HTTPException(400, "The mask doesn't fit the photo.")
+    white = (white > 127).astype(np.uint8) * 255
+    return send(last_stages(flat, pipeline.move_mask(white, dx, dy), sharpen))

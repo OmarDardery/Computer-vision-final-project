@@ -100,6 +100,12 @@ def find_scratches(img):
     return (mask > 127).astype(np.uint8) * 255
 
 
+def move_mask(mask, dx, dy):
+    """Slide the mask right by dx and down by dy pixels, for when it isn't quite on the damage."""
+    M = np.float32([[1, 0, dx], [0, 1, dy]])
+    return cv2.warpAffine(mask, M, (mask.shape[1], mask.shape[0]), flags=cv2.INTER_NEAREST)
+
+
 def restore(img, mask):
     """Grow the mask a little, then fill it. The mask misses the soft edge and shadow of a rip,
     and LaMa would copy that leftover edge back into the gap."""

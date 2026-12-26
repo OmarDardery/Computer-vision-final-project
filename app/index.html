@@ -55,13 +55,16 @@
   .stage img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
   .stage p { margin: 8px 0 4px; }
   .cell { margin-top: 14px; }
-  .stage > img { position: sticky; top: 20px; }
+  .stage > img, .overlay { position: sticky; top: 20px; }
+  .overlay { overflow: hidden; border-radius: 12px; cursor: move; touch-action: none; }
+  .overlay div { position: absolute; inset: 0; outline-offset: -3px; background: var(--error); opacity: .7; mask-size: 100% 100%; mask-mode: luminance; }
+  .moving { margin-top: 16px; }
   details { margin-top: 16px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   summary { cursor: pointer; font-weight: 500; }
   details ul { margin: 10px 0 4px; padding-left: 20px; color: var(--muted); }
   details li { margin: 6px 0; }
   pre { margin: 4px 0 0; padding: 20px; max-height: 420px; overflow-y: auto; overflow-x: auto; border-radius: 12px; background: var(--panel); color: var(--on-panel); font: 13px/1.65 "Geist Mono", ui-monospace, monospace; tab-size: 4; }
-  @media (max-width: 760px) { main { padding-top: 36px; } .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } .stage > img { position: static; } pre { padding: 16px; font-size: 12px; } }
+  @media (max-width: 760px) { main { padding-top: 36px; } .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } .stage > img { position: static; } .stage > .overlay { position: relative; top: 0; } pre { padding: 16px; font-size: 12px; } }
   #status { min-height: 26px; margin-top: 20px; }
   #status.error { color: var(--error); }
 </style>
@@ -125,6 +128,7 @@ const why = {
     "It's off by default because it over-sharpens photos that are already sharp."],
 };
 let cells = 0; // counts the code cells, like In [1] in a notebook
+let pictures = {}; // the flattened photo and its mask, for moving the mask
 let corners = [], blob = null, stream = null, job = 0;
 
 function say(text, error = false) { $("status").textContent = text; $("status").className = error ? "error" : ""; }
@@ -254,16 +258,14 @@ function show(line) {
   const side = make("div"), stage = make("article", "", "stage");
   side.append(make("div", "0" + number + " /", "mono"), make("h2", title), make("p", text), make("div", `${reply.ran} · ${reply.seconds} s`, "mono"), reasons, cell(reply.call), ...reply.code.map(cell));
   stage.append(img, side); $("results").append(stage);
-  $("save").href = img.src;
+  $("save").href = pictures[reply.stage] = img.src; stage.id = "stage-" + reply.stage;
   return false;
 }
-$("go").onclick = async () => {
+async function run(address, form) { // sends the photo and shows each stage as it arrives
   const mine = ++job;
-  cells = 0; $("go").disabled = true; $("results").replaceChildren(); $("save").hidden = true; say("Working… each stage appears when it's done.");
+  $("go").disabled = true; $("save").hidden = true; say("Working… each stage appears when it's done.");
   try {
-    const form = new FormData();
-    form.append("photo", blob, "photo"); form.append("corners", JSON.stringify(corners)); form.append("sharpen", $("sharpen").checked);
-    const response = await fetch("restore", { method: "POST", body: form });
+    const response = await fetch(address, { method: "POST", body: form });
     if (!response.ok) throw new Error(await problem(response));
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let text = "", finished = false;
@@ -279,8 +281,60 @@ $("go").onclick = async () => {
   } catch (error) {
     if (mine === job) say(error instanceof TypeError ? "Couldn't reach the server. Try again." : error.message, true);
   }
-  if (mine === job) $("go").disabled = false;
+  if (mine === job) { $("go").disabled = false; offerMove(); }
+}
+$("go").onclick = () => {
+  const form = new FormData();
+  form.append("photo", blob, "photo"); form.append("corners", JSON.stringify(corners)); form.append("sharpen", $("sharpen").checked);
+  cells = 0; $("results").replaceChildren(); run("restore", form);
 };
+
+// ---- moving the mask: drag it over the flattened photo, then Python fills again ----
+function offerMove() {
+  const stage = $("stage-mask");
+  if (!stage || stage.querySelector(".moving")) return;
+  const row = document.createElement("div"), start = document.createElement("button");
+  row.className = "row moving"; start.className = "second"; start.textContent = "Move the mask"; row.append(start);
+  stage.querySelector("details").before(row);
+  start.onclick = () => {
+    const box = document.createElement("div"), under = new Image(), mask = document.createElement("div");
+    const fill = document.createElement("button"), reset = document.createElement("button");
+    let x = 0, y = 0, from = null;
+    const place = (newX, newY) => {
+      const w = under.naturalWidth, h = under.naturalHeight;
+      x = Math.round(Math.max(-w, Math.min(w, newX))); y = Math.round(Math.max(-h, Math.min(h, newY)));
+      mask.style.transform = `translate(${x / w * 100}%, ${y / h * 100}%)`;
+    };
+    box.className = "overlay"; under.src = pictures.flattened; under.alt = "Flattened photo with the mask on top";
+    mask.style.maskImage = `url(${pictures.mask})`; mask.tabIndex = 0;
+    mask.setAttribute("role", "application"); mask.setAttribute("aria-label", "Damage mask, move with the arrow keys");
+    // the whole picture can be dragged, so the mask can't get lost outside it
+    box.onpointerdown = event => { event.preventDefault(); mask.focus({ preventScroll: true }); box.setPointerCapture(event.pointerId); from = [event.clientX, event.clientY, x, y]; };
+    box.onpointermove = event => {
+      if (!from || !box.hasPointerCapture(event.pointerId)) return;
+      const size = under.naturalWidth / box.clientWidth;
+      place(from[2] + (event.clientX - from[0]) * size, from[3] + (event.clientY - from[1]) * size);
+    };
+    box.onpointerup = box.onpointercancel = () => { from = null; };
+    mask.onkeydown = event => {
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (step) { event.preventDefault(); place(x + step[0], y + step[1]); }
+    };
+    fill.textContent = "Fill again"; reset.textContent = "Reset"; reset.className = "second";
+    reset.onclick = () => place(0, 0);
+    fill.onclick = async () => {
+      if ($("go").disabled) return; // still working on the last one
+      $("go").disabled = true;
+      const form = new FormData();
+      for (const [name, picture] of [["photo", pictures.flattened], ["mask", pictures.mask]]) form.append(name, await (await fetch(picture)).blob(), name);
+      form.append("dx", x); form.append("dy", y); form.append("sharpen", $("sharpen").checked);
+      while (stage.nextElementSibling) stage.nextElementSibling.remove();
+      cells = document.querySelectorAll(".cell").length; run("refill", form);
+    };
+    box.append(under, mask); stage.querySelector(":scope > img").replaceWith(box); row.replaceChildren(fill, reset);
+    stage.querySelector("p").textContent = "Drag the red mask onto the damage, then press Fill again.";
+  };
+}
 </script>
 </body>
 </html>
