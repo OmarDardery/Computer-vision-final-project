@@ -92,5 +92,73 @@
         0.91
       ]
     }
+  },
+  "all tries": {
+    "plain desk": {
+      "White page + Harris": {
+        "mean_iou": 0.19642313188686555,
+        "over_0.9": 0.03,
+        "not_found": 0.65
+      },
+      "Sobel + biggest outline": {
+        "mean_iou": 0.5580617548552701,
+        "over_0.9": 0.31,
+        "not_found": 0.19
+      },
+      "Canny + biggest contour + Harris (used)": {
+        "mean_iou": 0.7134739491396028,
+        "over_0.9": 0.43,
+        "not_found": 0.04
+      },
+      "Harris first": {
+        "mean_iou": 0.8875304103160482,
+        "over_0.9": 0.66,
+        "not_found": 0.0
+      }
+    },
+    "40 boxes on the desk": {
+      "White page + Harris": {
+        "mean_iou": 0.2162540952798397,
+        "over_0.9": 0.06,
+        "not_found": 0.61
+      },
+      "Sobel + biggest outline": {
+        "mean_iou": 0.5200097816610526,
+        "over_0.9": 0.16,
+        "not_found": 0.21
+      },
+      "Canny + biggest contour + Harris (used)": {
+        "mean_iou": 0.6662923647243012,
+        "over_0.9": 0.13,
+        "not_found": 0.07
+      },
+      "Harris first": {
+        "mean_iou": 0.5996313526684282,
+        "over_0.9": 0.0,
+        "not_found": 0.01
+      }
+    },
+    "real phone frames": {
+      "White page + Harris": {
+        "mean_iou": 0.5293487846779392,
+        "over_0.9": 0.25,
+        "not_found": 0.15
+      },
+      "Sobel + biggest outline": {
+        "mean_iou": 0.2579119155451294,
+        "over_0.9": 0.08333333333333333,
+        "not_found": 0.5666666666666667
+      },
+      "Canny + biggest contour + Harris (used)": {
+        "mean_iou": 0.44245999336940034,
+        "over_0.9": 0.21666666666666667,
+        "not_found": 0.25
+      },
+      "Harris first": {
+        "mean_iou": 0.3919396078642038,
+        "over_0.9": 0.11666666666666667,
+        "not_found": 0.11666666666666667
+      }
+    }
   }
 }

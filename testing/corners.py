@@ -37,12 +37,44 @@ def harris_first(img):
         return None
     hull = hull[np.unique(np.linspace(0, len(hull) - 1, 18).round().astype(int))]
     pts = max((hull[list(four)] for four in combinations(range(len(hull)), 4)), key=cv2.contourArea)
+    return in_order(pts, scale, img)
+
+
+def in_order(pts, scale, img):
+    """Order the corners as detect() does, at full size, or None if they can't be right."""
     s, d = pts.sum(1), pts[:, 1] - pts[:, 0]
     corners = np.float32([pts[s.argmin()], pts[d.argmin()], pts[s.argmax()], pts[d.argmax()]]) / np.float32(scale)
     # the same checks as pipeline.find_corners
     if not pipeline.good_corners(corners) or cv2.contourArea(corners) < 0.05 * img.shape[0] * img.shape[1]:
         return None
     return corners
+
+
+def biggest_shape(img, black_white):
+    """For the two earlier tries: Harris on the biggest white shape that black_white() finds."""
+    scale = 640 / img.shape[1]
+    small = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    shapes, _ = cv2.findContours(black_white(cv2.cvtColor(small, cv2.COLOR_RGB2GRAY)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not shapes:
+        return None
+    filled = cv2.drawContours(np.zeros(small.shape[:2], np.uint8), [max(shapes, key=cv2.contourArea)], -1, 255, cv2.FILLED)
+    d = cv2.cornerHarris(np.float32(filled), 5, 3, 0.04)
+    ys, xs = np.nonzero(d > 0.05 * d.max())
+    return in_order(np.float32(np.stack([xs, ys], 1)), scale, img) if len(xs) else None
+
+
+def white_page(img):
+    """Try 1, written again for this test: the page is the biggest bright area (Otsu picks the threshold)."""
+    return biggest_shape(img, lambda gray: cv2.threshold(cv2.GaussianBlur(gray, (5, 5), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1])
+
+
+def sobel(img):
+    """Try 2, written again for this test: the biggest outline in the Sobel edges."""
+    def edges(gray):
+        gray = cv2.GaussianBlur(gray, (5, 5), 0)
+        strength = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+        return (strength > 80).astype(np.uint8) * 255
+    return biggest_shape(img, edges)
 
 
 def plain(i, rng):
@@ -111,6 +143,32 @@ for test, (make, items) in tests.items():
         numbers[test]["mean_iou of each clip"] = {"contour first (used)": ours.round(2).tolist(), "Harris first": his.round(2).tolist()}
     pictures[test] = np.array(list(overlaps.values()))
     print(test, json.dumps(numbers[test], default=float), flush=True)
+
+# the earlier tries on the same pictures, drawn on three phone frames: clear desk, keyboard, clutter
+tries = {"White page + Harris": white_page, "Sobel + biggest outline": sobel, "Canny + biggest contour + Harris (used)": pipeline.find_corners, "Harris first": harris_first}
+numbers["all tries"] = {}
+for test in ("plain desk", "40 boxes on the desk", "real phone frames"):
+    (make, items), rng, scores = tests[test], np.random.default_rng(0), []
+    for i in items:
+        img, true = make(i, rng)
+        found = [area(method(img), img) for method in tries.values()]
+        scores.append([(f & true).sum() / (f | true).sum() for f in found])
+    scores = np.array(scores)
+    numbers["all tries"][test] = {name: {"mean_iou": scores[:, k].mean(), "over_0.9": (scores[:, k] > 0.9).mean(), "not_found": (scores[:, k] == 0).mean()} for k, name in enumerate(tries)}
+    print(test, json.dumps(numbers["all tries"][test], default=float))
+fig, axes = plt.subplots(3, 4, figsize=(11, 14.5))
+for row, i in zip(axes, (50, 38, 2)):
+    img, true = phone(i, None)
+    shown = img.copy()
+    shown[true] = cv2.blur(img, (151, 151))[true]  # hide what is written on the card
+    for ax, (name, method), score in zip(row, tries.items(), scores[i]):
+        ax.imshow(shown); ax.contour(true, [0.5], colors="lime", linewidths=3)
+        found = method(img)
+        if found is not None:
+            ax.plot(*np.vstack([found, found[:1]]).T, color="red", linewidth=2)
+        ax.set(xticks=[], yticks=[]); ax.set_title(f"{name}\n" + ("nothing found" if found is None else f"overlap {score:.2f}"), fontsize=9)
+fig.suptitle("Green: true outline. Red: what each method found.", fontsize=10, y=0.995)
+plt.tight_layout(); plt.savefig("results/corners_tries.png", dpi=110); plt.close()
 json.dump(numbers, open("results/corners.json", "w"), indent=2, default=float)
 
 # the middle case of each test we made, then the phone frames where each method wins by the most

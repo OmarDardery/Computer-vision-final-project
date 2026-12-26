@@ -47,12 +47,13 @@ pip install -r requirements.txt
 LAMA_MODEL=~/big-lama-half.pt python testing/evaluate.py    # numbers, confusion matrices, curve
 LAMA_MODEL=~/big-lama-half.pt python testing/examples.py    # example and comparison pictures
 LAMA_MODEL=~/big-lama-half.pt python testing/documents.py   # photos against pages of text
-LAMA_MODEL=~/big-lama-half.pt python testing/corners.py     # two ways to find the corners
+LAMA_MODEL=~/big-lama-half.pt python testing/corners.py     # ways to find the corners, compared
+LAMA_MODEL=~/big-lama-half.pt python testing/masks.py       # both mask models on the same photos
 LAMA_MODEL=~/big-lama-half.pt python testing/colors.py      # which colours come out wrong
 python testing/curves.py                                    # training curves, from the notebook outputs
 ```
 
-The first five download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Run them from the main folder. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
+The first six download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Run them from the main folder. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
 
 Training is in the notebooks. They were run on Kaggle or Colab with a graphics card and keep their recorded outputs. **The notebook that trained `finetuned_attention_unet.pt` is not in this repository yet.**
 
@@ -63,7 +64,7 @@ Training is in the notebooks. They were run on Kaggle or Colab with a graphics c
 | `app/` | Demo: `pipeline.py` (one function per stage), `main.py` (FastAPI), `index.html` (page) |
 | `flatten.py` | Corner detection and homography |
 | `notebooks/` | Training and experiments for each stage. `res.ipynb` is the starter |
-| `testing/` | `evaluate.py`, `examples.py`, `documents.py`, `corners.py`, `colors.py`, `curves.py`, and the test pictures they share (`scenes.py`) |
+| `testing/` | `evaluate.py`, `examples.py`, `documents.py`, `corners.py`, `masks.py`, `colors.py`, `curves.py`, and the test pictures they share (`scenes.py`) |
 | `results/` | Numbers and figures from the last run |
 | `weights/` | Trained weights, see [MODELS.md](MODELS.md) |
 | [DATA.md](DATA.md) | Datasets, how the masks were made, their limits |

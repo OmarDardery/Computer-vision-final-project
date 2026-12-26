@@ -16,14 +16,14 @@ The rows for Mohamed, Moaaz, Hamza and Chris are as Omar passed them on.
 
 | Part | Tool | What it did | What the team did |
 |---|---|---|---|
-| `flatten.py` | Claude | Suggested the rule that picks the four corners, wrote the code and the comments | Omar chose the method: a median filter so the blur adds no new values, Harris on the biggest contour because the photo itself can contain box-like corners, then a homography |
-| First flattening notebook (`preprocessing.ipynb`, in the git history, not used by the demo) | Claude | Wrote the code and ran the tests | _to fill_ |
+| `flatten.py` | Claude | Suggested the rule that picks the four corners, wrote the code and the comments | Omar chose the method: a median filter so the blur adds no new values, Harris on the biggest contour because the photo itself can contain box-like corners, then a homography. Omar tried different parameters and chose them from the output on example photos |
+| First flattening notebook (`preprocessing.ipynb`, in the git history, not used by the demo) | Claude | Wrote the code and ran the tests | No separate check |
 | Web demo (`app/`), `Dockerfile`, `compose.yaml`, hosting | Claude Code | Wrote the code that connects the team's stages, the page (including the code cells, the wording of the explanations and moving the mask), and the server setup | Omar decided what the site does and shows (moving the mask was Omar's idea), ran the deployment, tried the site and reported a problem with the masks, which was then fixed |
-| Mask step for wide tears (`find_scratches` in `app/pipeline.py`) | Claude Code | Wrote and tested the second look at half size | _to fill_ |
+| Mask step for wide tears (`find_scratches` in `app/pipeline.py`) | Claude Code | Wrote and tested the second look at half size | No separate check |
 | Growing the mask before the fill (`restore` in `app/pipeline.py`) | Claude Code | Found why rips were left behind, wrote the fix and tested it | Omar tried the site, found that scratches stayed after the fill, and narrowed it down: the mask sat on them correctly |
 | Harris first (`testing/corners.py`), tried and not used | Claude Code | Wrote the test and ran it | Omar proposed it: run Harris on the whole picture first, then keep the four corners with the biggest area, so one broken edge can't ruin the contour |
-| `testing/` (`evaluate.py`, `examples.py`, `documents.py`, `colors.py`, `scenes.py`, `curves.py`), `results/` | Claude Code | Wrote the tests and ran them | _to fill_ |
-| `README.md`, `DATA.md`, `MODELS.md`, this file, and the first drafts of the report and slides | Claude Code | Wrote the drafts from the code, the notebooks and the measured results | _to fill_ |
+| `testing/` (`evaluate.py`, `examples.py`, `documents.py`, `masks.py`, `colors.py`, `scenes.py`, `curves.py`), `results/` | Claude Code | Wrote the tests and ran them | No separate check |
+| `README.md`, `DATA.md`, `MODELS.md`, this file, and the first drafts of the report and slides | Claude Code | Wrote the drafts from the code, the notebooks and the measured results | Omar checked the report and the slides |
 | `masking.ipynb` and the fine-tuning (Mohamed) | Gemini | Explained the attention unit and the training cell, helped debug code | Mohamed trained and fine-tuned the model |
 | `colorization.ipynb` (Moaaz) | ChatGPT | Helped research the papers and the problem, explained the architectures | Moaaz fine-tuned the model |
 | `restoration.ipynb` (Hamza) | Claude | Helped research which models could be fine-tuned. Hamza gave it the code | Hamza ran the comparisons and the tuning in the notebook |
