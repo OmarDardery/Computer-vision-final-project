@@ -18,7 +18,7 @@ The work column comes from the git history and only says which files each author
 |---|---|---|---|
 | Web demo (`app/`), `Dockerfile`, `compose.yaml`, hosting | Claude Code | Wrote the code that connects the team's stages, the page, and the server setup | _to fill_ |
 | Mask step for wide tears (`find_scratches` in `app/pipeline.py`) | Claude Code | Wrote and tested the second look at half size | _to fill_ |
-| `evaluate.py`, `examples.py`, `scenes.py`, `curves.py`, `results/` | Claude Code | Wrote the tests and ran them | _to fill_ |
+| `evaluate.py`, `examples.py`, `documents.py`, `scenes.py`, `curves.py`, `results/` | Claude Code | Wrote the tests and ran them | _to fill_ |
 | `README.md`, `DATA.md`, `MODELS.md`, this file, and the first drafts of the report and slides | Claude Code | Wrote the drafts from the code, the notebooks and the measured results | _to fill_ |
 | `preprocessing.ipynb`, `docs/index.html` | Claude | Three commits from 20 December 2026 are authored "Claude" in the git history | _Omar to describe_ |
 | `flatten.py` | _Omar to fill_ | | |

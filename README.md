@@ -12,6 +12,8 @@ CSE 353 Computer Vision, final project. Take a picture of an old, damaged print,
 
 Live demo: <https://cv.dardery.work>
 
+It is made for pictures, not documents: letters under a tear are filled with shapes that only look like letters.
+
 ## Run the demo
 
 With Docker (downloads about 700 MB the first time):
@@ -42,11 +44,12 @@ No graphics card is needed.
 ```
 pip install -r requirements.txt
 LAMA_MODEL=~/big-lama-half.pt python evaluate.py    # numbers, confusion matrices, curve
-LAMA_MODEL=~/big-lama-half.pt python examples.py    # example pictures
+LAMA_MODEL=~/big-lama-half.pt python examples.py    # example and comparison pictures
+LAMA_MODEL=~/big-lama-half.pt python documents.py   # photos against pages of text
 python curves.py                                    # training curves, from the notebook outputs
 ```
 
-The first two download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
+The first three download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
 
 Training is in the notebooks. They were run on Kaggle or Colab with a graphics card and keep their recorded outputs. **The notebook that trained `finetuned_attention_unet.pt` is not in this repository yet.**
 
@@ -56,7 +59,7 @@ Training is in the notebooks. They were run on Kaggle or Colab with a graphics c
 |---|---|
 | `app/` | Demo: `pipeline.py` (one function per stage), `main.py` (FastAPI), `index.html` (page) |
 | `flatten.py` | Corner detection and homography |
-| `evaluate.py`, `examples.py`, `scenes.py`, `curves.py` | Testing |
+| `evaluate.py`, `examples.py`, `documents.py`, `scenes.py`, `curves.py` | Testing |
 | `results/` | Numbers and figures from the last run |
 | `*.pt`, `*.pth` | Trained weights, see [MODELS.md](MODELS.md) |
 | [DATA.md](DATA.md) | Datasets, how the masks were made, their limits |

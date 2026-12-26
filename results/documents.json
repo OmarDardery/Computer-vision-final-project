@@ -1,0 +1,13 @@
+{
+  "photos": {
+    "clean area marked as damage": 0.0009770711263020833,
+    "tear found": 0.821790477661267,
+    "error inside the tear, perfect mask": 12.767237128396575
+  },
+  "text pages": {
+    "clean area marked as damage": 1.2715657552083333e-06,
+    "tear found": 0.8814443659795448,
+    "error inside the tear, perfect mask": 14.094938565006565,
+    "ink under the tear brought back, perfect mask": 0.5400673219685006
+  }
+}
