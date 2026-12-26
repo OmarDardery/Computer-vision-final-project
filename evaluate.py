@@ -135,7 +135,7 @@ for i in range(FILL_COUNT):
     damaged, clean, mask = read("damaged", i), read("pristine", i), true_mask(i)
     m = mask.astype(np.uint8) * 255
     for name, result in zip(scores, (damaged, cv2.inpaint(damaged, m, 5, cv2.INPAINT_TELEA), cv2.inpaint(damaged, m, 9, cv2.INPAINT_NS),
-                                     pipeline.restore(damaged, m), pipeline.restore(damaged, pipeline.find_scratches(damaged)))):
+                                     pipeline.fill(damaged, m), pipeline.restore(damaged, pipeline.find_scratches(damaged)))):
         scores[name].append(fill_scores(result, damaged, mask, clean))
 say(f"fill ({FILL_COUNT} photos)", {n: dict(zip(("lpips_in_mask", "error_in_mask", "ssim"), np.mean(v, 0))) for n, v in scores.items()})
 

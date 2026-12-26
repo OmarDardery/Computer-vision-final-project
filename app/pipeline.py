@@ -100,8 +100,16 @@ def find_scratches(img):
     return (mask > 127).astype(np.uint8) * 255
 
 
-@torch.no_grad()  # using the model, not training it
 def restore(img, mask):
+    """Grow the mask a little, then fill it. The mask misses the soft edge and shadow of a rip,
+    and LaMa would copy that leftover edge back into the gap."""
+    size = max(mask.shape) // 50 | 1
+    mask = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
+    return fill(img, mask)
+
+
+@torch.no_grad()  # using the model, not training it
+def fill(img, mask):
     """Fill the white parts of the mask with Big LaMa."""
     if not mask.any():
         return img

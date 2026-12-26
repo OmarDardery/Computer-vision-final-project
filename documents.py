@@ -50,7 +50,7 @@ for name, make in (("photos", photo), ("text pages", page)):
         torn, true = tear(clean, np.random.default_rng(i), 9)
         mask = pipeline.find_scratches(torn)
         found.append(((mask > 0) & true).sum() / true.sum())
-        filled = pipeline.restore(torn, true.astype(np.uint8) * 255)  # with a perfect mask
+        filled = pipeline.fill(torn, true.astype(np.uint8) * 255)  # with a perfect mask
         error.append(np.abs(filled.astype(float) - clean)[true].mean())
         ink = true & (clean.max(2) < 110)
         letters.append((filled.max(2)[ink] < 110).mean() if ink.any() else np.nan)
@@ -64,7 +64,7 @@ fig, axes = plt.subplots(2, 4, figsize=(12, 6.3))
 for row, make, i in zip(axes, (photo, page), (5, 4)):
     torn, true = tear(make(i), np.random.default_rng(i), 9)
     mask = pipeline.find_scratches(torn)
-    perfect = pipeline.restore(torn, true.astype(np.uint8) * 255)
+    perfect = pipeline.fill(torn, true.astype(np.uint8) * 255)
     for ax, title, img in zip(row, ("Torn", "Our mask", "Filled with our mask", "Filled with a perfect mask"), (torn, mask, pipeline.restore(torn, mask), perfect)):
         ax.imshow(img, cmap="gray"); ax.set_title(title, fontsize=10); ax.set(xticks=[], yticks=[])
 plt.tight_layout(); plt.savefig("results/documents.png", dpi=130)

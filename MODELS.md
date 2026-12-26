@@ -29,6 +29,6 @@ The settings for the fine-tuned mask model are not in this repository yet.
 | Largest side | 1024 px | Speed on a CPU |
 | Mask cut-off | 0.5 | Same as the notebook |
 | Second look at half size, opening with a 23 px circle | | Finds wide tears, which the model misses at full size |
-| Mask growth before filling | none | Best in the tuning in `restoration.ipynb` |
+| Mask growth before filling | 1/50 of the longest side | `restoration.ipynb` found that growing an exact mask does not help. Our predicted mask misses the soft edge of a rip, and LaMa copies that edge back into the gap. The cost is a slightly worse LPIPS on the dataset's faint scratches (0.340 instead of 0.321) |
 
 We also fine-tuned Big LaMa. It scored better on LPIPS (0.287 against 0.301) but sometimes left red traces where the scratch was, so the demo uses the original.

@@ -20,6 +20,7 @@ The rows for Mohamed, Moaaz and Hamza are as Omar passed them on.
 | First flattening notebook (`preprocessing.ipynb`, in the git history, not used by the demo) | Claude | Wrote the code and ran the tests | _to fill_ |
 | Web demo (`app/`), `Dockerfile`, `compose.yaml`, hosting | Claude Code | Wrote the code that connects the team's stages, the page (including the code cells and the wording of the explanations), and the server setup | Omar decided what the site does and shows, ran the deployment, tried the site and reported a problem with the masks, which was then fixed |
 | Mask step for wide tears (`find_scratches` in `app/pipeline.py`) | Claude Code | Wrote and tested the second look at half size | _to fill_ |
+| Growing the mask before the fill (`restore` in `app/pipeline.py`) | Claude Code | Found why rips were left behind, wrote the fix and tested it | Omar tried the site and reported that the masks were fine but the fill did not work |
 | `evaluate.py`, `examples.py`, `documents.py`, `scenes.py`, `curves.py`, `results/` | Claude Code | Wrote the tests and ran them | _to fill_ |
 | `README.md`, `DATA.md`, `MODELS.md`, this file, and the first drafts of the report and slides | Claude Code | Wrote the drafts from the code, the notebooks and the measured results | _to fill_ |
 | `masking.ipynb` and the fine-tuning (Mohamed) | AI assistant, _name to fill_ | Explained the attention unit and the training cell, helped debug code | Mohamed trained and fine-tuned the model |

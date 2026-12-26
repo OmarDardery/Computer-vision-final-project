@@ -68,7 +68,7 @@ def size_of(model):
 STAGES = {
     "flattened": ("OpenCV edges, corners and homography, no model", [pipeline.flatten_photo, pipeline.flatten, pipeline.detect]),
     "mask": (f"Fine-tuned Attention U-Net, {size_of(pipeline.mask_model)}", [pipeline.find_scratches, pipeline.predict_mask, models.AttentionGate]),
-    "restored": (f"Big LaMa, {size_of(pipeline.lama)}", [pipeline.restore]),
+    "restored": (f"Big LaMa, {size_of(pipeline.lama)}", [pipeline.restore, pipeline.fill]),
     "colorized": (f"Fine-tuned ECCV16, {size_of(pipeline.color_model)}", [pipeline.colorize]),
     "sharpened": (f"SimpleSRCNN, {size_of(pipeline.sharp_model)}", [pipeline.sharpen, models.SimpleSRCNN]),
 }

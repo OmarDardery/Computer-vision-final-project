@@ -63,7 +63,7 @@ for row, (i, part) in zip(axes, ((161, np.s_[60:300, 180:420]), (140, np.s_[200:
     damaged = read("damaged", i)
     mask = pipeline.find_scratches(damaged)
     results = {"Damaged": damaged, "Telea": cv2.inpaint(damaged, mask, 5, cv2.INPAINT_TELEA), "Navier-Stokes": cv2.inpaint(damaged, mask, 9, cv2.INPAINT_NS),
-               "Big LaMa (used)": pipeline.restore(damaged, mask), "Clean original": read("pristine", i)}
+               "Big LaMa (used)": pipeline.fill(damaged, mask), "Clean original": read("pristine", i)}
     for ax, (title, img) in zip(row, results.items()):
         ax.imshow(img[part]); ax.set_title(title, fontsize=10)
 clean, fine_tuned = read("pristine", 88), pipeline.color_model
