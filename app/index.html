@@ -54,14 +54,14 @@
   <div class="row">
     <button id="camera">Use camera</button>
     <button id="snap" hidden>Take photo</button>
-    <span><input class="file" id="file" type="file" accept="image/*"><label class="button second" for="file">Upload a photo</label></span>
+    <span><input class="file" id="file" type="file" accept="image/jpeg,image/png,image/webp"><label class="button second" for="file">Upload a photo</label></span>
   </div>
 </section>
 
 <section id="adjust" hidden>
   <h2>Check the corners</h2>
   <p id="hint"></p>
-  <div id="editor"><canvas id="photo"></canvas><svg preserveAspectRatio="none"><polygon id="shape"/></svg></div>
+  <div id="editor"><img id="photo" alt="Your photo"><svg preserveAspectRatio="none"><polygon id="shape"/></svg></div>
   <div class="row">
     <button id="go">Restore photo</button>
     <button id="find" class="second">Find the print</button>
@@ -77,7 +77,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const canvas = $("photo"), names = ["Top left", "Top right", "Bottom right", "Bottom left"];
+const photo = $("photo"), names = ["Top left", "Top right", "Bottom right", "Bottom left"];
 const stages = {
   flattened: ["1", "Flattened", "The four corners, found by detect or set by you, are warped to a front-on photo."],
   mask: ["2", "Damage mask", "White is what the model thinks is damaged."],
@@ -106,29 +106,30 @@ function stopCamera() {
   stream = null; $("video").hidden = $("snap").hidden = true; $("camera").hidden = false;
 }
 $("snap").onclick = () => {
-  if (!$("video").videoWidth) return;
-  usePhoto($("video"), $("video").videoWidth, $("video").videoHeight, true); stopCamera();
-};
-$("file").onchange = async () => {
-  const file = $("file").files[0]; $("file").value = "";
-  if (!file) return;
+  const video = $("video"), frame = document.createElement("canvas");
+  if (!video.videoWidth) return;
+  frame.width = video.videoWidth; frame.height = video.videoHeight;
+  frame.getContext("2d").drawImage(video, 0, 0);
+  frame.toBlob(picture => usePhoto(picture, true)); // PNG, so nothing is lost
   stopCamera();
-  try { const img = await createImageBitmap(file, { imageOrientation: "from-image" }); usePhoto(img, img.width, img.height, false); }
-  catch { say("That file isn't a photo this browser can open.", true); }
+};
+$("file").onchange = () => {
+  const file = $("file").files[0]; $("file").value = "";
+  if (file) { stopCamera(); usePhoto(file, false); }
 };
 
+// The photo is only shown here. The original file goes to Python, which does all the processing.
 // The camera looks for the print by itself. An upload may already be a plain scan, so it starts with the whole picture.
-async function usePhoto(source, width, height, look) {
-  const mine = ++job, scale = Math.min(1, 2000 / Math.max(width, height)); // 2000 px is plenty, and uploads faster
-  canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
-  const pen = canvas.getContext("2d"); pen.imageSmoothingQuality = "high";
-  pen.drawImage(source, 0, 0, canvas.width, canvas.height);
-  $("editor").style.maxWidth = `calc(70vh * ${canvas.width / canvas.height})`;
-  $("results").replaceChildren(); $("save").hidden = true; $("adjust").hidden = false; $("go").disabled = true;
-  inset(0); $("hint").textContent = ""; say("");
-  const small = canvas.width * canvas.height < 2e6; // JPEG blurs away faint scratches, so only big photos use it
-  blob = await new Promise(done => canvas.toBlob(done, small ? "image/png" : "image/jpeg", .95));
+async function usePhoto(file, look) {
+  const mine = ++job;
+  $("results").replaceChildren(); $("save").hidden = $("adjust").hidden = true; $("go").disabled = true; $("hint").textContent = ""; say("");
+  URL.revokeObjectURL(photo.src); photo.src = URL.createObjectURL(file);
+  try { await photo.decode(); }
+  catch { if (mine === job) say("That file isn't a photo this browser can open.", true); return; }
   if (mine !== job) return;
+  blob = file; $("adjust").hidden = false;
+  $("editor").style.maxWidth = `calc(70vh * ${photo.naturalWidth / photo.naturalHeight})`;
+  wholePicture();
   if (look) return findPrint();
   $("hint").textContent = "The whole picture will be used. If it's a photo of a print, press Find the print."; $("go").disabled = false;
 }
@@ -144,39 +145,39 @@ async function findPrint() {
     else { found = (await response.json()).corners; say(""); }
   } catch { if (mine === job) say("Couldn't reach the server. Try again.", true); }
   if (mine !== job) return;
-  if (found) { corners = found; draw(); } else inset(0);
+  if (found) { corners = found; draw(); } else wholePicture();
   $("hint").textContent = found ? "Drag any corner that isn't on the edge of the print." : "We couldn't find the print. Drag the four corners onto it.";
   $("go").disabled = false;
 }
 $("find").onclick = findPrint;
 
 // ---- the four corners ----
-function inset(part) {
-  const x = canvas.width * part, y = canvas.height * part, w = canvas.width - 1, h = canvas.height - 1;
-  corners = [[x, y], [w - x, y], [w - x, h - y], [x, h - y]]; draw();
+function wholePicture() {
+  const w = photo.naturalWidth - 1, h = photo.naturalHeight - 1;
+  corners = [[0, 0], [w, 0], [w, h], [0, h]]; draw();
 }
-$("whole").onclick = () => { inset(0); $("hint").textContent = "The whole picture will be used."; };
+$("whole").onclick = () => { wholePicture(); $("hint").textContent = "The whole picture will be used."; };
 function draw() {
-  $("editor").querySelector("svg").setAttribute("viewBox", `0 0 ${canvas.width} ${canvas.height}`);
+  $("editor").querySelector("svg").setAttribute("viewBox", `0 0 ${photo.naturalWidth} ${photo.naturalHeight}`);
   $("shape").setAttribute("points", corners.map(p => p.join()).join(" "));
   document.querySelectorAll(".corner").forEach((dot, i) => {
-    dot.style.left = corners[i][0] / canvas.width * 100 + "%"; dot.style.top = corners[i][1] / canvas.height * 100 + "%";
+    dot.style.left = corners[i][0] / photo.naturalWidth * 100 + "%"; dot.style.top = corners[i][1] / photo.naturalHeight * 100 + "%";
   });
 }
 function move(i, x, y) {
-  corners[i] = [Math.max(0, Math.min(canvas.width - 1, x)), Math.max(0, Math.min(canvas.height - 1, y))]; draw();
+  corners[i] = [Math.max(0, Math.min(photo.naturalWidth - 1, x)), Math.max(0, Math.min(photo.naturalHeight - 1, y))]; draw();
 }
 names.forEach((name, i) => {
   const dot = document.createElement("button"); dot.className = "corner"; dot.setAttribute("aria-label", name + " corner, move with the arrow keys");
   dot.onpointerdown = event => dot.setPointerCapture(event.pointerId);
   dot.onpointermove = event => {
     if (!dot.hasPointerCapture(event.pointerId)) return;
-    const box = canvas.getBoundingClientRect();
-    move(i, (event.clientX - box.left) / box.width * canvas.width, (event.clientY - box.top) / box.height * canvas.height);
+    const box = photo.getBoundingClientRect();
+    move(i, (event.clientX - box.left) / box.width * photo.naturalWidth, (event.clientY - box.top) / box.height * photo.naturalHeight);
   };
   dot.onkeydown = event => {
     const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
-    if (step) { event.preventDefault(); move(i, corners[i][0] + step[0], corners[i][1] + step[1]); }
+    if (step) { event.preventDefault(); move(i, corners[i][0] + step[0] * photo.naturalWidth / 1000, corners[i][1] + step[1] * photo.naturalWidth / 1000); }
   };
   $("editor").append(dot);
 });
@@ -201,7 +202,7 @@ $("go").onclick = async () => {
   $("go").disabled = true; $("results").replaceChildren(); $("save").hidden = true; say("Working… each stage appears when it's done.");
   try {
     const form = new FormData();
-    form.append("photo", blob, "photo.jpg"); form.append("corners", JSON.stringify(corners)); form.append("sharpen", $("sharpen").checked);
+    form.append("photo", blob, "photo"); form.append("corners", JSON.stringify(corners)); form.append("sharpen", $("sharpen").checked);
     const response = await fetch("restore", { method: "POST", body: form });
     if (!response.ok) throw new Error(await problem(response));
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

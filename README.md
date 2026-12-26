@@ -4,7 +4,7 @@ CSE 353 Computer Vision, final project. Take a picture of an old, damaged print,
 
 | Stage | Method | Code | Notebook |
 |---|---|---|---|
-| 1. Flatten | Canny, contours, Harris corners, homography | `flatten.py` | `preprocessing.ipynb` (earlier version, see below) |
+| 1. Flatten | Canny, contours, Harris corners, homography | `flatten.py` | none |
 | 2. Find damage | Attention U-Net with a ResNet-18 encoder | `app/models.py` | `masking.ipynb` |
 | 3. Fill damage | Big LaMa (pretrained) | `app/pipeline.py` | `restoration.ipynb` |
 | 4. Colorize | ECCV16, last layer fine-tuned | `app/colorizers/` | `colorization.ipynb` |
@@ -37,6 +37,7 @@ No graphics card is needed.
 
 - **Upload a photo** uses the whole picture. If it is a photo of a print on a table, press **Find the print**.
 - **Use camera** looks for the print by itself.
+- The page only shows the photo and collects the corners. The original file goes to Python, which does all the processing.
 - Drag any corner that is wrong, then press **Restore photo**. Each stage shows its result next to the code that made it.
 
 ## Reproduce the results
@@ -64,5 +65,3 @@ Training is in the notebooks. They were run on Kaggle or Colab with a graphics c
 | `*.pt`, `*.pth` | Trained weights, see [MODELS.md](MODELS.md) |
 | [DATA.md](DATA.md) | Datasets, how the masks were made, their limits |
 | [CONTRIBUTIONS.md](CONTRIBUTIONS.md) | Who did what, and the AI Usage Statement |
-
-`preprocessing.ipynb` holds the first flattening method (colour difference, Harris, best 4 of 16 corners). The demo uses the simpler and newer `flatten.py`, so the scores in that notebook are not the demo's scores.

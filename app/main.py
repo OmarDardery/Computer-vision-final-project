@@ -15,7 +15,7 @@ from PIL import Image
 
 import pipeline
 
-MAX_BYTES = 15 * 1024 * 1024
+MAX_BYTES = 30 * 1024 * 1024  # the page sends the original file
 MAX_PIXELS = 50_000_000
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -28,7 +28,7 @@ async def limit_upload(request: Request, call_next):
     if request.method == "POST":
         size = request.headers.get("content-length", "")
         if not size.isdigit() or int(size) > MAX_BYTES:
-            return JSONResponse({"detail": "That photo is over 15 MB."}, status_code=413)
+            return JSONResponse({"detail": "That photo is over 30 MB."}, status_code=413)
     return await call_next(request)
 
 

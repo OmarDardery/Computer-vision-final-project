@@ -67,6 +67,11 @@ def good_corners(corners):
 
 def flatten_photo(img, corners):
     """flatten() gives a square, so stretch it back to the photo's own shape."""
+    scale = min(1, 2 * MAX_SIDE / max(img.shape[:2]))
+    if scale < 1:  # shrink big photos smoothly first
+        old = np.array(img.shape[1::-1])
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        corners = np.float32(corners * (np.array(img.shape[1::-1]) - 1) / (old - 1))  # last pixel stays last
     tl, tr, br, bl = corners
     w = max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl)) + 1  # pixels 0 to 511 are 512 pixels
     h = max(np.linalg.norm(bl - tl), np.linalg.norm(br - tr)) + 1
