@@ -6,7 +6,7 @@ No dataset photos are stored in this repository, except inside notebook outputs 
 |---|---|---|---|
 | [OpenPhoto Restore](https://huggingface.co/datasets/joshuachin/openphoto-restore-dataset) | Colorization and sharpening (clean photos only) | 4,500 train, 500 test pairs | CC BY 4.0, as stated by the Kaggle subset |
 | [Filtered inpainting subset](https://www.kaggle.com/datasets/dwctien/openphoto-restore-filtered-inpainting-subset) of the same photos | Damage mask, fill, all our testing | 3,000 train, 334 test sets of damaged, clean and mask, 512x512 | CC BY 4.0 source |
-| [MIDV-500 sample](https://huggingface.co/datasets/Noaman/midv500) | Checking corner detection on real phone photos | 36 photos for `flatten.py` | See the dataset page |
+| [MIDV-500 sample](https://huggingface.co/datasets/Noaman/midv500) | Checking corner detection on real phone pictures | 60 video frames of one sample ID card in 10 clips. 36 of them were used to choose the 640 px width | See the dataset page |
 
 ## Splits
 
