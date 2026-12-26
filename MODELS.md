@@ -10,15 +10,15 @@
 
 ## Training settings
 
-| | Mask, first version | Colorization | Sharpening |
-|---|---|---|---|
-| Epochs | 15, best kept (epoch 9) | 5, best kept (epoch 5) | 30 |
-| Batch size | 8 | 8 | 16 |
-| Optimizer | AdamW, 1e-4 encoder, 1e-3 decoder, weight decay 1e-4 | Adam, 1e-5 | Adam, 1e-3 |
-| Loss | BCE + Dice | L1 on a and b | L1 + 0.1 x Sobel edge loss |
-| Seed | 42 for the split | 42 for the split | 42 |
+| | Mask, first version | Mask, fine-tuned | Colorization | Sharpening |
+|---|---|---|---|---|
+| Epochs | 15, best kept (epoch 9) | 10, last kept | 5, best kept (epoch 5) | 30 |
+| Batch size | 8 | 8 | 8 | 16 |
+| Optimizer | AdamW, 1e-4 encoder, 1e-3 decoder, weight decay 1e-4 | AdamW, 5e-5 encoder, 3e-4 decoder, both lowered along a cosine to 1e-6, weight decay 1e-4 | Adam, 1e-5 | Adam, 1e-3 |
+| Loss | BCE + Dice | BCE + Tversky (0.3 for false alarms, 0.7 for missed damage) | L1 on a and b | L1 + 0.1 x Sobel edge loss |
+| Seed | 42 for the split | 42 for the split | 42 for the split | 42 |
 
-The settings for the fine-tuned mask model are not in this repository yet.
+The fine-tuning starts from the first version. About half of its training pictures are clean photos with thin scratches and dust painted on, and many are turned grey or sepia to look old. Its settings come from the code in `masking_finetune.ipynb`, which has no recorded outputs.
 
 ## Settings in the demo
 
@@ -27,7 +27,7 @@ The settings for the fine-tuned mask model are not in this repository yet.
 | Corner detection width | 640 px | Best of the widths we tried on real phone photos |
 | Median blur, dilation | 21, 2 passes | Defaults of `flatten.py` |
 | Largest side | 1024 px | Speed on a CPU |
-| Mask cut-off | 0.5 | Same as the notebook |
+| Mask cut-off | 0.5 | Same as `masking.ipynb`. The previews in `masking_finetune.ipynb` use 0.3 and grow the mask by a 3 px circle |
 | Second look at half size, opening with a 23 px circle | | Finds wide tears, which the model misses at full size |
 | Mask growth before filling | 1/50 of the longest side | `restoration.ipynb` found that growing an exact mask does not help. Our predicted mask misses the soft edge of a rip, and LaMa copies that edge back into the gap. The cost is a slightly worse LPIPS on the dataset's faint scratches (0.340 instead of 0.321) |
 

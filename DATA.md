@@ -13,7 +13,7 @@ No dataset photos are stored in this repository, except inside notebook outputs 
 | Model | Train | Validation | Test |
 |---|---|---|---|
 | Damage mask, first version | 2,400 | 600 | first 200 of the subset's test split |
-| Damage mask, fine-tuned | not recorded in this repository | not recorded | same 200 |
+| Damage mask, fine-tuned | the same 2,400, about half of them clean photos with scratches painted on | the same 600 | same 200 |
 | Colorization | 4,005 | 495 | 500 |
 | Sharpening | 4,500 (random 128x128 crops) | none | clean photos of the same 200 |
 

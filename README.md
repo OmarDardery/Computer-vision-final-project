@@ -5,7 +5,7 @@ CSE 353 Computer Vision, final project. Take a picture of an old, damaged print,
 | Stage | Method | Code | Notebook |
 |---|---|---|---|
 | 1. Flatten | Canny, contours, Harris corners, homography | `flatten.py` | none |
-| 2. Find damage | Attention U-Net with a ResNet-18 encoder | `app/models.py` | [`masking.ipynb`](notebooks/masking.ipynb) |
+| 2. Find damage | Attention U-Net with a ResNet-18 encoder | `app/models.py` | [`masking.ipynb`](notebooks/masking.ipynb), fine-tuned in [`masking_finetune.ipynb`](notebooks/masking_finetune.ipynb) |
 | 3. Fill damage | Big LaMa (pretrained) | `app/pipeline.py` | [`restoration.ipynb`](notebooks/restoration.ipynb) |
 | 4. Colorize | ECCV16, last layer fine-tuned | `app/colorizers/` | [`colorization.ipynb`](notebooks/colorization.ipynb) |
 | 5. Sharpen (optional) | SimpleSRCNN | `app/models.py` | [`Possibly_good(edited).ipynb`](<notebooks/Possibly_good(edited).ipynb>) |
@@ -55,7 +55,7 @@ python testing/curves.py                                    # training curves, f
 
 The first six download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Run them from the main folder. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
 
-Training is in the notebooks. They were run on Kaggle or Colab with a graphics card and keep their recorded outputs. **The notebook that trained `finetuned_attention_unet.pt` is not in this repository yet.**
+Training is in the notebooks. They were run on Kaggle or Colab with a graphics card and keep their recorded outputs, except `masking_finetune.ipynb`. That one holds the code that fine-tuned the mask model, but it was saved without outputs, so there is no training curve for the fine-tuned model.
 
 ## Files
 
