@@ -8,6 +8,7 @@ import sys
 import cv2
 import numpy as np
 import torch
+from PIL import Image
 from skimage import color
 from torch.jit._serialization import load as jit_load  # torch 2.16 hid torch.jit.load
 
@@ -67,25 +68,31 @@ def good_corners(corners):
 def flatten_photo(img, corners):
     """flatten() gives a square, so stretch it back to the photo's own shape."""
     tl, tr, br, bl = corners
-    w = max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl))
-    h = max(np.linalg.norm(bl - tl), np.linalg.norm(br - tr))
+    w = max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl)) + 1  # pixels 0 to 511 are 512 pixels
+    h = max(np.linalg.norm(bl - tl), np.linalg.norm(br - tr)) + 1
+    square = flatten(img, corners, side=int(min(2 * MAX_SIDE, round(max(w, h)))))
     scale = min(1, MAX_SIDE / max(w, h))
-    w, h = [max(64, int(side * scale) // 8 * 8) for side in (w, h)]  # LaMa needs multiples of 8
-    square = flatten(img, corners, side=max(w, h))
+    w, h = [max(64, round(side * scale)) for side in (w, h)]
     return cv2.resize(square, (w, h), interpolation=cv2.INTER_AREA)
 
 
 @torch.no_grad()  # using the model, not training it
+def predict_mask(img, side):
+    """Same steps as masking.ipynb."""
+    small = cv2.resize(img, (side, side), interpolation=cv2.INTER_AREA)
+    pred = (torch.sigmoid(mask_model(to_tensor(small))) > 0.5).float().squeeze().numpy()
+    return cv2.resize(pred, (512, 512), interpolation=cv2.INTER_LINEAR) > 0.5
+
+
 def find_scratches(img):
-    """White where the photo is damaged. The model was trained on thin scratches,
-    so it also looks at a half-size copy, where a wide tear looks thin."""
-    h, w = img.shape[:2]
-    damaged = np.zeros((h, w), np.float32)
-    for side in (512, 256):
-        small = cv2.resize(img, (side, side), interpolation=cv2.INTER_AREA)
-        found = torch.sigmoid(mask_model(to_tensor(small)))[0, 0].numpy()
-        damaged = np.maximum(damaged, cv2.resize(found, (w, h), interpolation=cv2.INTER_LINEAR))
-    return (damaged > 0.5).astype(np.uint8) * 255
+    """White where the photo is damaged. The model was trained on thin scratches, so wide
+    tears come from a half-size copy, where they look thin. Opening keeps only the wide parts."""
+    mask = predict_mask(img, 512).astype(np.uint8) * 255
+    tears = predict_mask(img, 256).astype(np.uint8) * 255
+    tears = cv2.morphologyEx(tears, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23)))
+    mask = cv2.bitwise_or(mask, tears)
+    mask = cv2.resize(mask, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+    return (mask > 127).astype(np.uint8) * 255
 
 
 @torch.no_grad()  # using the model, not training it
@@ -93,14 +100,17 @@ def restore(img, mask):
     """Fill the white parts of the mask with Big LaMa."""
     if not mask.any():
         return img
-    holes = torch.from_numpy((mask > 0).astype(np.float32))[None, None]
-    return to_image(lama(to_tensor(img), holes))
+    h, w = img.shape[:2]
+    extra = ((0, -h % 8), (0, -w % 8))  # LaMa needs multiples of 8, so mirror the edges and cut them off after
+    img = np.pad(img, (*extra, (0, 0)), mode="symmetric")
+    holes = torch.from_numpy((np.pad(mask, extra, mode="symmetric") > 0).astype(np.float32))[None, None]
+    return to_image(lama(to_tensor(img), holes))[:h, :w]
 
 
 @torch.no_grad()  # using the model, not training it
 def colorize(img):
     """Keep the photo's lightness (L) and predict its colours (a, b)."""
-    small = cv2.resize(img, (256, 256), interpolation=cv2.INTER_AREA)
+    small = np.array(Image.fromarray(img).resize((256, 256), resample=Image.BICUBIC))  # as in colorization.ipynb
     lightness = color.rgb2lab(img)[:, :, 0]
     small_lightness = torch.Tensor(color.rgb2lab(small)[:, :, 0])[None, None]
     ab = color_model(small_lightness)[0].permute(1, 2, 0).numpy()

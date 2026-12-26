@@ -64,6 +64,7 @@
   <div id="editor"><canvas id="photo"></canvas><svg preserveAspectRatio="none"><polygon id="shape"/></svg></div>
   <div class="row">
     <button id="go">Restore photo</button>
+    <button id="find" class="second">Find the print</button>
     <button id="whole" class="second">Use whole picture</button>
     <label><input type="checkbox" id="sharpen"> Sharpen at the end (blurry photos only)</label>
   </div>
@@ -78,7 +79,7 @@
 const $ = id => document.getElementById(id);
 const canvas = $("photo"), names = ["Top left", "Top right", "Bottom right", "Bottom left"];
 const stages = {
-  flattened: ["1", "Flattened", "detect finds the four corners, then they are warped to a front-on photo."],
+  flattened: ["1", "Flattened", "The four corners, found by detect or set by you, are warped to a front-on photo."],
   mask: ["2", "Damage mask", "White is what the model thinks is damaged."],
   restored: ["3", "Restored", "The white parts are filled in."],
   colorized: ["4", "Colorized", "Colours are predicted from the lightness."],
@@ -106,44 +107,55 @@ function stopCamera() {
 }
 $("snap").onclick = () => {
   if (!$("video").videoWidth) return;
-  usePhoto($("video"), $("video").videoWidth, $("video").videoHeight); stopCamera();
+  usePhoto($("video"), $("video").videoWidth, $("video").videoHeight, true); stopCamera();
 };
 $("file").onchange = async () => {
   const file = $("file").files[0]; $("file").value = "";
   if (!file) return;
   stopCamera();
-  try { const img = await createImageBitmap(file, { imageOrientation: "from-image" }); usePhoto(img, img.width, img.height); }
+  try { const img = await createImageBitmap(file, { imageOrientation: "from-image" }); usePhoto(img, img.width, img.height, false); }
   catch { say("That file isn't a photo this browser can open.", true); }
 };
 
-async function usePhoto(source, width, height) {
+// The camera looks for the print by itself. An upload may already be a plain scan, so it starts with the whole picture.
+async function usePhoto(source, width, height, look) {
   const mine = ++job, scale = Math.min(1, 2000 / Math.max(width, height)); // 2000 px is plenty, and uploads faster
   canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
-  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  const pen = canvas.getContext("2d"); pen.imageSmoothingQuality = "high";
+  pen.drawImage(source, 0, 0, canvas.width, canvas.height);
   $("editor").style.maxWidth = `calc(70vh * ${canvas.width / canvas.height})`;
   $("results").replaceChildren(); $("save").hidden = true; $("adjust").hidden = false; $("go").disabled = true;
-  inset(.1); $("hint").textContent = ""; say("Looking for the corners…");
-  blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .95));
-  let found = null;
+  inset(0); $("hint").textContent = ""; say("");
+  const small = canvas.width * canvas.height < 2e6; // JPEG blurs away faint scratches, so only big photos use it
+  blob = await new Promise(done => canvas.toBlob(done, small ? "image/png" : "image/jpeg", .95));
+  if (mine !== job) return;
+  if (look) return findPrint();
+  $("hint").textContent = "The whole picture will be used. If it's a photo of a print, press Find the print."; $("go").disabled = false;
+}
+
+async function findPrint() {
+  const mine = ++job; let found = null;
+  $("go").disabled = true; say("Looking for the corners…");
   try {
-    const form = new FormData(); form.append("photo", blob, "photo.jpg");
+    const form = new FormData(); form.append("photo", blob, "photo");
     const response = await fetch("corners", { method: "POST", body: form });
     if (mine !== job) return;
     if (!response.ok) say(await problem(response), true);
     else { found = (await response.json()).corners; say(""); }
   } catch { if (mine === job) say("Couldn't reach the server. Try again.", true); }
   if (mine !== job) return;
-  if (found) { corners = found; draw(); }
+  if (found) { corners = found; draw(); } else inset(0);
   $("hint").textContent = found ? "Drag any corner that isn't on the edge of the print." : "We couldn't find the print. Drag the four corners onto it.";
   $("go").disabled = false;
 }
+$("find").onclick = findPrint;
 
 // ---- the four corners ----
 function inset(part) {
   const x = canvas.width * part, y = canvas.height * part, w = canvas.width - 1, h = canvas.height - 1;
   corners = [[x, y], [w - x, y], [w - x, h - y], [x, h - y]]; draw();
 }
-$("whole").onclick = () => inset(0);
+$("whole").onclick = () => { inset(0); $("hint").textContent = "The whole picture will be used."; };
 function draw() {
   $("editor").querySelector("svg").setAttribute("viewBox", `0 0 ${canvas.width} ${canvas.height}`);
   $("shape").setAttribute("points", corners.map(p => p.join()).join(" "));
