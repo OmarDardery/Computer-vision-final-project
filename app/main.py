@@ -13,6 +13,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from PIL import Image
 
+import models
 import pipeline
 
 MAX_BYTES = 30 * 1024 * 1024  # the page sends the original file
@@ -65,15 +66,28 @@ def size_of(model):
 
 # What the page shows next to each picture: what ran, and its real source code
 STAGES = {
-    "flattened": ("OpenCV edges, corners and homography, no model", [pipeline.detect, pipeline.flatten_photo, pipeline.flatten]),
-    "mask": (f"Fine-tuned Attention U-Net, {size_of(pipeline.mask_model)}", [pipeline.predict_mask, pipeline.find_scratches]),
+    "flattened": ("OpenCV edges, corners and homography, no model", [pipeline.flatten_photo, pipeline.flatten, pipeline.detect]),
+    "mask": (f"Fine-tuned Attention U-Net, {size_of(pipeline.mask_model)}", [pipeline.find_scratches, pipeline.predict_mask, models.AttentionGate]),
     "restored": (f"Big LaMa, {size_of(pipeline.lama)}", [pipeline.restore]),
     "colorized": (f"Fine-tuned ECCV16, {size_of(pipeline.color_model)}", [pipeline.colorize]),
-    "sharpened": (f"SimpleSRCNN, {size_of(pipeline.sharp_model)}", [pipeline.sharpen]),
+    "sharpened": (f"SimpleSRCNN, {size_of(pipeline.sharp_model)}", [pipeline.sharpen, models.SimpleSRCNN]),
 }
 
 
-def message(name, img, seconds):
+def show_call(function, args):
+    """The call that just ran, with what each parameter was."""
+    names = list(inspect.signature(function).parameters)
+    lines = [f"{function.__name__}({', '.join(names)})"]
+    for name, value in zip(names, args):
+        if value.size > 8:
+            what = "mask" if value.ndim == 2 else "photo"
+            lines.append(f"# {name}: {what}, {value.shape[1]} x {value.shape[0]} pixels")
+        else:
+            lines.append(f"# {name}: {value.round().astype(int).tolist()}")
+    return "\n".join(lines)
+
+
+def message(name, img, seconds, call):
     if img.ndim == 3:
         img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
     _, png = cv2.imencode(".png", img)
@@ -83,7 +97,8 @@ def message(name, img, seconds):
         "image": base64.b64encode(png).decode(),
         "ran": ran,
         "seconds": round(seconds, 1),
-        "code": "\n\n".join(inspect.getsource(f).strip() for f in functions),
+        "call": call,
+        "code": [inspect.getsource(f).strip() for f in functions],
     }) + "\n"
 
 
@@ -112,21 +127,21 @@ def restore(photo: UploadFile = File(), corners: str = Form(), sharpen: bool = F
     def run(stage, *args):
         with one_at_a_time:
             start = time.time()
-            return stage(*args), time.time() - start
+            return stage(*args), time.time() - start, show_call(stage, args)
 
     def stages():  # each stage is sent to the page as soon as it's done
         try:
-            flat, seconds = run(pipeline.flatten_photo, img, points)
-            yield message("flattened", flat, seconds)
-            mask, seconds = run(pipeline.find_scratches, flat)
-            yield message("mask", mask, seconds)
-            result, seconds = run(pipeline.restore, flat, mask)
-            yield message("restored", result, seconds)
-            result, seconds = run(pipeline.colorize, result)
-            yield message("colorized", result, seconds)
+            flat, *info = run(pipeline.flatten_photo, img, points)
+            yield message("flattened", flat, *info)
+            mask, *info = run(pipeline.find_scratches, flat)
+            yield message("mask", mask, *info)
+            result, *info = run(pipeline.restore, flat, mask)
+            yield message("restored", result, *info)
+            result, *info = run(pipeline.colorize, result)
+            yield message("colorized", result, *info)
             if sharpen:
-                result, seconds = run(pipeline.sharpen, result)
-                yield message("sharpened", result, seconds)
+                result, *info = run(pipeline.sharpen, result)
+                yield message("sharpened", result, *info)
             yield json.dumps({"done": True}) + "\n"
         except Exception as error:
             print("stage failed:", repr(error), flush=True)

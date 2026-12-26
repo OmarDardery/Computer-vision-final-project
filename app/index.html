@@ -37,8 +37,14 @@
   .stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; margin: 0; padding: 40px 0; border-top: 1px solid var(--line); }
   .stage img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
   .stage p { margin: 8px 0 4px; }
-  pre { margin: 18px 0 0; padding: 20px; overflow-x: auto; border-radius: 12px; background: var(--panel); color: var(--on-panel); font: 13px/1.65 "Geist Mono", ui-monospace, monospace; tab-size: 4; }
-  @media (max-width: 760px) { main { padding-top: 36px; } .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } pre { padding: 16px; font-size: 12px; } }
+  .cell { margin-top: 14px; }
+  .stage > img { position: sticky; top: 20px; }
+  details { margin-top: 16px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  summary { cursor: pointer; font-weight: 500; }
+  details ul { margin: 10px 0 4px; padding-left: 20px; color: var(--muted); }
+  details li { margin: 6px 0; }
+  pre { margin: 4px 0 0; padding: 20px; max-height: 420px; overflow-y: auto; overflow-x: auto; border-radius: 12px; background: var(--panel); color: var(--on-panel); font: 13px/1.65 "Geist Mono", ui-monospace, monospace; tab-size: 4; }
+  @media (max-width: 760px) { main { padding-top: 36px; } .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } .stage > img { position: static; } pre { padding: 16px; font-size: 12px; } }
   #status { min-height: 26px; margin-top: 20px; }
   #status.error { color: var(--error); }
 </style>
@@ -85,6 +91,21 @@ const stages = {
   colorized: ["4", "Colorized", "Colours are predicted from the lightness."],
   sharpened: ["5", "Sharpened", "Edges are made crisper."],
 };
+const why = {
+  flattened: ["A median filter removes noise without adding pixel values that weren't in the photo.",
+    "A photo can contain box-like shapes with corners of their own, so Harris only runs on the biggest outline.",
+    "A homography can undo perspective, which an affine transform can't."],
+  mask: ["The model is an Attention U-Net with a ResNet-18 encoder. Its attention gates help it ignore the background.",
+    "It learned from thin scratches and misses wide tears. A second look at half size makes tears look thin, so it finds them."],
+  restored: ["Telea and Navier-Stokes only spread the nearby pixels inwards, which leaves blurry dents on wide scratches.",
+    "Big LaMa looks at the whole photo, so it can continue lines and patterns through the gap.",
+    "Our fine-tuned copy sometimes left red traces, so this page uses the original."],
+  colorized: ["ECCV16 gets the lightness (L) and predicts the two colour channels (a and b). The photo keeps its own lightness.",
+    "We retrained only the last layer, with an L1 loss."],
+  sharpened: ["The network predicts a small correction and adds it to the photo.",
+    "It's off by default because it over-sharpens photos that are already sharp."],
+};
+let cells = 0; // counts the code cells, like In [1] in a notebook
 let corners = [], blob = null, stream = null, job = 0;
 
 function say(text, error = false) { $("status").textContent = text; $("status").className = error ? "error" : ""; }
@@ -190,16 +211,21 @@ function show(line) {
   const [number, title, text] = stages[reply.stage], img = new Image();
   const make = (tag, content = "", style = "") => { const e = document.createElement(tag); e.textContent = content; e.className = style; return e; };
   img.src = "data:image/png;base64," + reply.image; img.alt = title;
-  const code = make("pre", reply.code); code.tabIndex = 0; code.setAttribute("aria-label", "Code for " + title);
+  const cell = text => {
+    const box = make("div", "", "cell"), code = make("pre", text); code.tabIndex = 0; code.setAttribute("aria-label", "Code for " + title);
+    box.append(make("div", `In [${++cells}]:`, "mono"), code); return box;
+  };
+  const reasons = make("details"), list = make("ul");
+  list.append(...why[reply.stage].map(reason => make("li", reason))); reasons.append(make("summary", "Why we did it this way"), list);
   const side = make("div"), stage = make("article", "", "stage");
-  side.append(make("div", "0" + number + " /", "mono"), make("h2", title), make("p", text), make("div", `${reply.ran} · ${reply.seconds} s`, "mono"), code);
+  side.append(make("div", "0" + number + " /", "mono"), make("h2", title), make("p", text), make("div", `${reply.ran} · ${reply.seconds} s`, "mono"), reasons, cell(reply.call), ...reply.code.map(cell));
   stage.append(img, side); $("results").append(stage);
   $("save").href = img.src;
   return false;
 }
 $("go").onclick = async () => {
   const mine = ++job;
-  $("go").disabled = true; $("results").replaceChildren(); $("save").hidden = true; say("Working… each stage appears when it's done.");
+  cells = 0; $("go").disabled = true; $("results").replaceChildren(); $("save").hidden = true; say("Working… each stage appears when it's done.");
   try {
     const form = new FormData();
     form.append("photo", blob, "photo"); form.append("corners", JSON.stringify(corners)); form.append("sharpen", $("sharpen").checked);
