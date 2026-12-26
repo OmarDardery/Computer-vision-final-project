@@ -21,7 +21,7 @@ No dataset photos are stored in this repository, except inside notebook outputs 
 
 The subset's README says the masks are not drawn by hand. Each one is the grey difference between the damaged and the clean photo, stretched to full contrast, cut at 35, grown by 5 pixels, and kept only if it covers 0.5% to 40% of the photo.
 
-This matters. When a photo was also faded or tinted, the difference is large on trees, sky or dark areas too, and the "true" mask marks them as damage. A model that is right about the scratches can still score badly against these masks. That is why we also test on tears we paint ourselves (`scenes.py`), where the true mask is exact.
+This matters. When a photo was also faded or tinted, the difference is large on trees, sky or dark areas too, and the "true" mask marks them as damage. A model that is right about the scratches can still score badly against these masks. That is why we also test on tears we paint ourselves (`testing/scenes.py`), where the true mask is exact.
 
 ## Preparation
 
