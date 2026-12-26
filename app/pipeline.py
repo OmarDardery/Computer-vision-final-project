@@ -27,7 +27,7 @@ def load_weights(model, name):
     return model.float().eval()
 
 
-mask_model = load_weights(AttentionUNet(), "best_attention_unet.pt")
+mask_model = load_weights(AttentionUNet(), "finetuned_attention_unet.pt")
 color_model = load_weights(eccv16(pretrained=False), "best_colorization_model.pth")
 sharp_model = load_weights(SimpleSRCNN(), "my_simple_srcnn.pth")
 

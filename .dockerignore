@@ -1,7 +1,7 @@
 *
 !app
 !flatten.py
-!best_attention_unet.pt
+!finetuned_attention_unet.pt
 !best_colorization_model.pth
 !my_simple_srcnn.pth
 **/__pycache__

@@ -10,7 +10,7 @@ COPY app/requirements.txt app/requirements.txt
 RUN pip install --no-cache-dir torch==2.16.0 torchvision --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir -r app/requirements.txt
 
-COPY flatten.py best_attention_unet.pt best_colorization_model.pth my_simple_srcnn.pth ./
+COPY flatten.py finetuned_attention_unet.pt best_colorization_model.pth my_simple_srcnn.pth ./
 COPY app app
 
 USER nobody
