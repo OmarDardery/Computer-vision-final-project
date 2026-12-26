@@ -16,6 +16,23 @@
   h1, h2 { font-family: Newsreader, Georgia, serif; font-weight: 500; line-height: 1.1; letter-spacing: -.02em; margin: 0; }
   h1 { font-size: clamp(38px, 6vw, 62px); } h1 em { color: var(--accent); }
   h2 { font-size: 32px; }
+  /* The title word is torn in two, then goes through our stages. data-step is set at the bottom of the page. */
+  #word { position: relative; display: inline-block; transition: transform .6s, filter .6s; }
+  #word span { position: absolute; inset: 0; opacity: 0; color: var(--muted); transition: transform .6s, color .6s, opacity .3s; }
+  #word[data-step] { color: transparent; filter: blur(.7px); }
+  #word[data-step] .left, #word[data-step] .right { opacity: 1; }
+  #word .left { clip-path: polygon(-10% -30%, 52% -30%, 47% 20%, 53% 42%, 46% 64%, 51% 130%, -10% 130%); }
+  #word .right { clip-path: polygon(52% -30%, 110% -30%, 110% 130%, 51% 130%, 46% 64%, 53% 42%, 47% 20%); }
+  #word .tear { inset: 0 -.09em; background: var(--error); clip-path: polygon(48% 0, 55% 0, 50% 20%, 56% 42%, 49% 64%, 54% 100%, 47% 100%, 42% 64%, 49% 42%, 43% 20%); }
+  #word[data-step="torn"] { transform: perspective(9em) rotateY(-24deg) rotateX(14deg) rotate(-3deg); }
+  #word[data-step="torn"] .left { transform: translate(-.16em, -.08em) rotate(-4deg); }
+  #word[data-step="torn"] .right { transform: translate(.22em, .13em) rotate(5deg); }
+  #word:is([data-step="flatten"], [data-step="mask"]) .left { transform: translateX(-.12em); }
+  #word:is([data-step="flatten"], [data-step="mask"]) .right { transform: translateX(.12em); }
+  #word[data-step="mask"] .tear { opacity: 1; }
+  #word:is([data-step="colorize"], [data-step="sharpen"]) span { color: var(--accent); }
+  #word[data-step="sharpen"] { filter: none; }
+  #wordstage { min-height: 20px; margin-top: 10px; }
   p { margin: 12px 0 20px; color: var(--muted); max-width: 60ch; }
   .mono { font: 500 12px/1.6 "Geist Mono", ui-monospace, monospace; color: var(--accent); }
   .eyebrow { margin: 0 0 14px; letter-spacing: .08em; text-transform: uppercase; }
@@ -52,7 +69,8 @@
 <body>
 <main>
 <div class="mono eyebrow">Computer Vision final project</div>
-<h1>Old Photo <em>Restoration.</em></h1>
+<h1>Old Photo <em id="word">Restoration.<span class="left" aria-hidden="true">Restoration.</span><span class="tear" aria-hidden="true"></span><span class="right" aria-hidden="true">Restoration.</span></em></h1>
+<div class="mono" id="wordstage" aria-hidden="true"></div>
 <p>Photograph an old print. Each stage shows its result next to the code that made it. Photos are not saved.</p>
 
 <section id="choose">
@@ -113,6 +131,21 @@ async function problem(response) {
   try { return (await response.json()).detail || "The server had a problem. Try again."; }
   catch { return "The server is busy or offline. Try again in a minute."; }
 }
+
+// ---- the title: torn, then every stage in order ----
+const steps = [["torn", "Torn"], ["flatten", "1 Flatten"], ["mask", "2 Find the damage"], ["restore", "3 Fill it in"], ["colorize", "4 Colorize"], ["sharpen", "5 Sharpen"]];
+let playing = false;
+async function playTitle() {
+  if (playing || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  playing = true;
+  for (const [step, label] of steps) {
+    $("word").dataset.step = step; $("wordstage").textContent = label;
+    await new Promise(done => setTimeout(done, 900));
+  }
+  delete $("word").dataset.step; $("wordstage").textContent = ""; playing = false;
+}
+$("word").onclick = playTitle; // click the word to see it again
+document.fonts.ready.then(playTitle);
 
 // ---- getting a photo ----
 $("camera").onclick = async () => {
