@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 
 
 def printed(path):
-    cells = json.load(open(path, encoding="utf-8"))["cells"]
+    cells = json.load(open(f"notebooks/{path}", encoding="utf-8"))["cells"]
     return "\n".join("".join(out.get("text", "")) for cell in cells for out in cell.get("outputs", []))
 
 

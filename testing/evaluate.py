@@ -1,7 +1,7 @@
 """Scores every stage on the first 200 test photos and saves the numbers and figures in results/.
 
     pip install -r requirements.txt
-    LAMA_MODEL=~/big-lama-half.pt python evaluate.py
+    LAMA_MODEL=~/big-lama-half.pt python testing/evaluate.py
 
 The photos come from the Kaggle dataset the masking and restoration notebooks use.
 Set DATASET to a folder with damaged/, masks/ and pristine/ to use your own copy.
@@ -23,21 +23,13 @@ sys.path.insert(0, "app")
 import pipeline
 from colorizers.eccv16 import eccv16
 from models import AttentionUNet
-from scenes import fake_desk, tear
+from scenes import DATASET, fake_desk, read, tear
 
 COUNT, FILL_COUNT = 200, 40  # filling is slow without a graphics card, so it uses fewer photos
 torch.set_grad_enabled(False)
 os.makedirs("results", exist_ok=True)
-DATASET = os.environ.get("DATASET")
-if DATASET is None:
-    import kagglehub
-    DATASET = kagglehub.dataset_download("dwctien/openphoto-restore-filtered-inpainting-subset") + "/test"
 
 numbers = {}
-
-
-def read(folder, i):
-    return cv2.cvtColor(cv2.imread(f"{DATASET}/{folder}/{i:06d}.png"), cv2.COLOR_BGR2RGB)
 
 
 def true_mask(i):
@@ -67,7 +59,7 @@ say("corners", {"scenes": 100, "mean_iou": ious.mean(), "over_0.9": (ious > 0.9)
 
 # ---- 2. damage mask: first model against the fine-tuned one ----
 first = AttentionUNet()
-first.load_state_dict(torch.load("best_attention_unet.pt", map_location="cpu", weights_only=True))
+first.load_state_dict(torch.load("weights/best_attention_unet.pt", map_location="cpu", weights_only=True))
 unets = {"first": first.eval(), "fine-tuned": pipeline.mask_model}
 cuts = np.round(np.arange(0.05, 1, 0.05), 2)
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.3))

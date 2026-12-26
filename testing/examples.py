@@ -1,5 +1,4 @@
 """Makes the example and comparison pictures in results/. Run it like evaluate.py."""
-import os
 import sys
 
 import cv2
@@ -9,20 +8,12 @@ import numpy as np
 sys.path.insert(0, "app")
 import pipeline
 from colorizers.eccv16 import eccv16
-from scenes import fake_desk
+from scenes import fake_desk, read
 
-DATASET = os.environ.get("DATASET")
-if DATASET is None:
-    import kagglehub
-    DATASET = kagglehub.dataset_download("dwctien/openphoto-restore-filtered-inpainting-subset") + "/test"
 GOOD = {161: "Tear across the cup and arm removed", 88: "Scratch over the dog removed", 140: "Tear across the wave removed",
         72: "Two long scratches removed"}
 BAD = {196: "Tear only partly found, so pieces of it stay", 63: "Faint scratches in the sky are missed",
        0: "Blue ice comes out brown"}
-
-
-def read(folder, i):
-    return cv2.cvtColor(cv2.imread(f"{DATASET}/{folder}/{i:06d}.png"), cv2.COLOR_BGR2RGB)
 
 
 def draw(photos, name):

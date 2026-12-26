@@ -5,10 +5,10 @@ CSE 353 Computer Vision, final project. Take a picture of an old, damaged print,
 | Stage | Method | Code | Notebook |
 |---|---|---|---|
 | 1. Flatten | Canny, contours, Harris corners, homography | `flatten.py` | none |
-| 2. Find damage | Attention U-Net with a ResNet-18 encoder | `app/models.py` | `masking.ipynb` |
-| 3. Fill damage | Big LaMa (pretrained) | `app/pipeline.py` | `restoration.ipynb` |
-| 4. Colorize | ECCV16, last layer fine-tuned | `app/colorizers/` | `colorization.ipynb` |
-| 5. Sharpen (optional) | SimpleSRCNN | `app/models.py` | `Possibly_good(edited).ipynb` |
+| 2. Find damage | Attention U-Net with a ResNet-18 encoder | `app/models.py` | [`masking.ipynb`](notebooks/masking.ipynb) |
+| 3. Fill damage | Big LaMa (pretrained) | `app/pipeline.py` | [`restoration.ipynb`](notebooks/restoration.ipynb) |
+| 4. Colorize | ECCV16, last layer fine-tuned | `app/colorizers/` | [`colorization.ipynb`](notebooks/colorization.ipynb) |
+| 5. Sharpen (optional) | SimpleSRCNN | `app/models.py` | [`Possibly_good(edited).ipynb`](<notebooks/Possibly_good(edited).ipynb>) |
 
 Live demo: <https://cv.dardery.work>
 
@@ -44,13 +44,13 @@ No graphics card is needed.
 
 ```
 pip install -r requirements.txt
-LAMA_MODEL=~/big-lama-half.pt python evaluate.py    # numbers, confusion matrices, curve
-LAMA_MODEL=~/big-lama-half.pt python examples.py    # example and comparison pictures
-LAMA_MODEL=~/big-lama-half.pt python documents.py   # photos against pages of text
-python curves.py                                    # training curves, from the notebook outputs
+LAMA_MODEL=~/big-lama-half.pt python testing/evaluate.py    # numbers, confusion matrices, curve
+LAMA_MODEL=~/big-lama-half.pt python testing/examples.py    # example and comparison pictures
+LAMA_MODEL=~/big-lama-half.pt python testing/documents.py   # photos against pages of text
+python testing/curves.py                                    # training curves, from the notebook outputs
 ```
 
-The first three download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
+The first three download the dataset with `kagglehub` (several GB). To use a copy you already have, set `DATASET` to a folder that holds `damaged/`, `masks/` and `pristine/`. Run them from the main folder. Everything is saved in `results/`. `evaluate.py` uses fixed random seeds and takes about 10 to 15 minutes on 4 CPU cores.
 
 Training is in the notebooks. They were run on Kaggle or Colab with a graphics card and keep their recorded outputs. **The notebook that trained `finetuned_attention_unet.pt` is not in this repository yet.**
 
@@ -60,8 +60,9 @@ Training is in the notebooks. They were run on Kaggle or Colab with a graphics c
 |---|---|
 | `app/` | Demo: `pipeline.py` (one function per stage), `main.py` (FastAPI), `index.html` (page) |
 | `flatten.py` | Corner detection and homography |
-| `evaluate.py`, `examples.py`, `documents.py`, `scenes.py`, `curves.py` | Testing |
+| `notebooks/` | Training and experiments for each stage. `res.ipynb` is the starter |
+| `testing/` | `evaluate.py`, `examples.py`, `documents.py`, `curves.py`, and the test pictures they share (`scenes.py`) |
 | `results/` | Numbers and figures from the last run |
-| `*.pt`, `*.pth` | Trained weights, see [MODELS.md](MODELS.md) |
+| `weights/` | Trained weights, see [MODELS.md](MODELS.md) |
 | [DATA.md](DATA.md) | Datasets, how the masks were made, their limits |
 | [CONTRIBUTIONS.md](CONTRIBUTIONS.md) | Who did what, and the AI Usage Statement |

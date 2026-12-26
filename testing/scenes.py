@@ -1,6 +1,17 @@
-"""Test pictures made from dataset photos, so the right answer is known exactly."""
+"""The dataset, and test pictures made from its photos, so the right answer is known exactly."""
+import os
+
 import cv2
 import numpy as np
+
+DATASET = os.environ.get("DATASET")
+if DATASET is None:
+    import kagglehub
+    DATASET = kagglehub.dataset_download("dwctien/openphoto-restore-filtered-inpainting-subset") + "/test"
+
+
+def read(folder, i):
+    return cv2.cvtColor(cv2.imread(f"{DATASET}/{folder}/{i:06d}.png"), cv2.COLOR_BGR2RGB)
 
 
 def fake_desk(photo, rng):

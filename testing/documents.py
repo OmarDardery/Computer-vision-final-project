@@ -1,9 +1,7 @@
 """Does the pipeline work on documents? Compares clean text pages with clean photos. Run it like evaluate.py."""
 import json
-import os
 import sys
 
-import cv2
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -11,12 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, "app")
 import pipeline
-from scenes import tear
+from scenes import read, tear
 
-DATASET = os.environ.get("DATASET")
-if DATASET is None:
-    import kagglehub
-    DATASET = kagglehub.dataset_download("dwctien/openphoto-restore-filtered-inpainting-subset") + "/test"
 FONTS = matplotlib.get_data_path() + "/fonts/ttf/"
 WORDS = ("the photo was found in an old box and shows a family standing near the sea on a warm day in summer while "
          "children play and a small boat waits by the shore until evening").split()
@@ -38,7 +32,7 @@ def page(seed):
 
 
 def photo(i):
-    return cv2.cvtColor(cv2.imread(f"{DATASET}/pristine/{i:06d}.png"), cv2.COLOR_BGR2RGB)
+    return read("pristine", i)
 
 
 numbers = {}

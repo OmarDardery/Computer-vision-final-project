@@ -23,7 +23,7 @@ MAX_SIDE = 1024  # longest side of the flattened photo, bigger is slower
 
 
 def load_weights(model, name):
-    model.load_state_dict(torch.load(f"{ROOT}/{name}", map_location="cpu", weights_only=True))
+    model.load_state_dict(torch.load(f"{ROOT}/weights/{name}", map_location="cpu", weights_only=True))
     return model.float().eval()
 
 

@@ -2,10 +2,10 @@
 
 | File | Model | Parameters | Trained by us? |
 |---|---|---|---|
-| `finetuned_attention_unet.pt` | Attention U-Net, ResNet-18 encoder | 14.5M | Yes, used by the demo |
-| `best_attention_unet.pt` | Same model, first version | 14.5M | Yes, kept to compare |
-| `best_colorization_model.pth` | ECCV16 (Zhang et al.) | 32.2M | Only the last layer of `model8` |
-| `my_simple_srcnn.pth` | SimpleSRCNN, 5 convolutions | 98,051 | Yes, from scratch |
+| `weights/finetuned_attention_unet.pt` | Attention U-Net, ResNet-18 encoder | 14.5M | Yes, used by the demo |
+| `weights/best_attention_unet.pt` | Same model, first version | 14.5M | Yes, kept to compare |
+| `weights/best_colorization_model.pth` | ECCV16 (Zhang et al.) | 32.2M | Only the last layer of `model8` |
+| `weights/my_simple_srcnn.pth` | SimpleSRCNN, 5 convolutions | 98,051 | Yes, from scratch |
 | `big-lama-half.pt` (downloaded) | Big LaMa (Suvorov et al.), 16-bit copy | 51.0M | No, pretrained |
 
 ## Training settings
