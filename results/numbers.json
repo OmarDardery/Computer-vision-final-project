@@ -1,0 +1,113 @@
+{
+  "corners": {
+    "scenes": 100,
+    "mean_iou": 0.7134739491396028,
+    "over_0.9": 0.43,
+    "not_found": 0.04
+  },
+  "mask first": {
+    "photos": 200,
+    "tp": 2362565.0,
+    "fp": 1306947.0,
+    "fn": 1205491.0,
+    "tn": 47553797.0,
+    "accuracy": 0.9520790481567383,
+    "precision": 0.6438362921282176,
+    "recall": 0.6621434753266204,
+    "f1": 0.6528615689690238,
+    "mean_dice": 0.6810143060873608,
+    "mean_iou": 0.56325265475232
+  },
+  "mask fine-tuned": {
+    "photos": 200,
+    "tp": 1866760.0,
+    "fp": 464422.0,
+    "fn": 1701296.0,
+    "tn": 48396322.0,
+    "accuracy": 0.9586922073364258,
+    "precision": 0.8007783176088353,
+    "recall": 0.5231868558116801,
+    "f1": 0.632881738285521,
+    "mean_dice": 0.6780181922854374,
+    "mean_iou": 0.554839401056392
+  },
+  "tears found (60 photos each)": {
+    "thin": {
+      "first, notebook": 0.7563953749098034,
+      "first, site": 0.760902877353976,
+      "fine-tuned, notebook": 0.8924368443072931,
+      "fine-tuned, site": 0.893871397568299
+    },
+    "medium": {
+      "first, notebook": 0.5641070577190038,
+      "first, site": 0.7419365222283748,
+      "fine-tuned, notebook": 0.6842380331340528,
+      "fine-tuned, site": 0.7970965743966328
+    },
+    "wide": {
+      "first, notebook": 0.10915583075227565,
+      "first, site": 0.6361746193950145,
+      "fine-tuned, notebook": 0.34299384821695533,
+      "fine-tuned, site": 0.7498233126429099
+    }
+  },
+  "fill (40 photos)": {
+    "nothing done": {
+      "lpips_in_mask": 0.48186526224017145,
+      "error_in_mask": 36.021258488030774,
+      "ssim": 0.8310879339608757
+    },
+    "Telea, true mask": {
+      "lpips_in_mask": 0.38104394343681636,
+      "error_in_mask": 18.323552304607468,
+      "ssim": 0.8338407709691638
+    },
+    "Navier-Stokes, true mask": {
+      "lpips_in_mask": 0.38182310382835566,
+      "error_in_mask": 18.104886937595552,
+      "ssim": 0.8341138610692506
+    },
+    "Big LaMa, true mask": {
+      "lpips_in_mask": 0.32807658697711306,
+      "error_in_mask": 17.54802258635253,
+      "ssim": 0.8312337767665431
+    },
+    "Big LaMa, our mask": {
+      "lpips_in_mask": 0.3205405760090798,
+      "error_in_mask": 16.742372717322457,
+      "ssim": 0.8332189078504874
+    }
+  },
+  "colour (200 photos)": {
+    "left grey": {
+      "error_in_a_and_b": 8.033544416991242,
+      "colour_strength": 0.0
+    },
+    "original ECCV16": {
+      "error_in_a_and_b": 10.930860452455402,
+      "colour_strength": 17.1820072931768
+    },
+    "fine-tuned ECCV16": {
+      "error_in_a_and_b": 8.3821270434559,
+      "colour_strength": 8.388267832116322
+    },
+    "clean photo": {
+      "error_in_a_and_b": 0.0,
+      "colour_strength": 12.530107011356817
+    }
+  },
+  "sharpen PSNR": {
+    "nearest": 26.780474250134212,
+    "bicubic": 27.98549582404245,
+    "bicubic + unsharp": 28.301377342386722,
+    "SimpleSRCNN": 29.008436163040532,
+    "already sharp photo, SimpleSRCNN": 26.10379730855425
+  },
+  "seconds per 512x512 photo": {
+    "threads": 4,
+    "mask": 0.3966341018676758,
+    "fill": 1.9061074256896973,
+    "colorize": 0.1821744441986084,
+    "sharpen": 0.25690603256225586
+  }
+}
